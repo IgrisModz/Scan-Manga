@@ -1,5 +1,4 @@
 using Scan_Manga.Constants;
-using Scan_Manga.Controls;
 using Scan_Manga.Models;
 using System.Text.Json;
 
@@ -72,7 +71,7 @@ public class SettingsService : ISettingsService
 
     public string GetLastUrl()
     {
-        return Preferences.Get(PreferenceKeys.LastUrl, CustomWebView.DefaultUrl);
+        return Preferences.Get(PreferenceKeys.LastUrl, WebConstants.DefaultUrl);
     }
 
     public void SetLastUrl(string url)

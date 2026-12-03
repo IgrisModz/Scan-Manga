@@ -49,6 +49,7 @@ public static class MauiProgram
         builder.Services.AddDeviceCharging();
 
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
+        builder.Services.AddSingleton<IReadingSessionService, ReadingSessionService>();
 
         builder.Services.AddSingleton<SettingsViewModel>();
 

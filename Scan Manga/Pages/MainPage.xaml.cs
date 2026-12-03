@@ -3,7 +3,6 @@ using Plugin.DeviceCharging;
 using Scan_Manga.Controls;
 using Scan_Manga.Services;
 using Scan_Manga.ViewModels;
-using System.Text.Json;
 
 namespace Scan_Manga.Pages;
 
@@ -11,18 +10,22 @@ public partial class MainPage : PageBase, IDisposable
 {
     readonly IChargingService chargingService;
     readonly ISettingsService settingsService;
+    readonly IReadingSessionService readingSessionService;
 
-    HashSet<string> visitedUrls = [];
     string? lastUrl;
     bool isFirstAppearance = true;
     bool isNavigating;
     CancellationTokenSource? fullScreenCts;
     bool disposed;
 
-    public MainPage(IChargingService chargingService, ISettingsService settingsService)
+    public MainPage(
+        IChargingService chargingService,
+        ISettingsService settingsService,
+        IReadingSessionService readingSessionService)
     {
         this.chargingService = chargingService ?? throw new ArgumentNullException(nameof(chargingService));
         this.settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
+        this.readingSessionService = readingSessionService ?? throw new ArgumentNullException(nameof(readingSessionService));
 
         InitializeComponent();
         ConfigureWebViewContainer();
@@ -49,17 +52,10 @@ public partial class MainPage : PageBase, IDisposable
         {
             isFirstAppearance = false;
             ApplyUserTheme();
-
-            var loadLast = settingsService.LoadLastUrlOnStartup();
-            lastUrl = loadLast ? settingsService.GetLastUrl() : CustomWebView.DefaultUrl;
-
+            lastUrl = readingSessionService.GetStartupUrl();
             MainWebView.Source = lastUrl;
         }
 
-        var history = settingsService.GetHistory();
-        visitedUrls = settingsService.IsHistoryEnabled()
-            ? history.Select(entry => entry.Url).ToHashSet()
-            : [];
         if (returning)
         {
             _ = InjectScriptWithVisitedLinksAsync();
@@ -69,7 +65,7 @@ public partial class MainPage : PageBase, IDisposable
         if (lastUrl is not null && Window is not null)
         {
             fullScreenCts?.Cancel();
-            var fullScreen = ShouldEnableFullScreen(lastUrl);
+            var fullScreen = readingSessionService.ShouldEnableFullScreen(lastUrl);
             Window.SetFullScreen(fullScreen);
             ApplySafeArea(fullScreen);
         }
@@ -94,7 +90,7 @@ public partial class MainPage : PageBase, IDisposable
             return;
         }
 
-        var shouldBeFullScreen = ShouldEnableFullScreen(lastUrl);
+        var shouldBeFullScreen = readingSessionService.ShouldEnableFullScreen(lastUrl);
 
         if (!shouldBeFullScreen)
         {
@@ -180,16 +176,14 @@ public partial class MainPage : PageBase, IDisposable
 			if (!isNavigating)
 			{
 				fullScreenCts?.Cancel();
-				var enableFullScreen = ShouldEnableFullScreen(e.Url);
+				var enableFullScreen = readingSessionService.ShouldEnableFullScreen(e.Url);
 				Window?.SetFullScreen(enableFullScreen);
 				ApplySafeArea(enableFullScreen);
 				UpdateKeepScreenOn(e.Url);
 			}
 
 			lastUrl = e.Url;
-			settingsService.SetLastUrl(lastUrl);
-
-			HandleHistory(e.Url);
+			readingSessionService.RecordNavigation(e.Url);
 
 			await InjectScriptWithVisitedLinksAsync().ConfigureAwait(true);
 		}
@@ -199,52 +193,29 @@ public partial class MainPage : PageBase, IDisposable
 		}
 	}
 
-    void HandleHistory(string url)
-    {
-        if (!settingsService.IsHistoryEnabled())
-        {
-            return;
-        }
+	#endregion
 
-		settingsService.RecordVisit(url);
-		visitedUrls = settingsService.GetHistory().Select(entry => entry.Url).ToHashSet();
-    }
+	#region JavaScript Injection
 
-    #endregion
+	async Task InjectScriptWithVisitedLinksAsync()
+	{
+		if (lastUrl is null)
+		{
+			return;
+		}
 
-    #region JavaScript Injection
+		try
+		{
+			var script = await readingSessionService.CreatePageScriptAsync().ConfigureAwait(true);
+			await MainWebView.EvaluateJavaScriptAsync(script).ConfigureAwait(true);
+		}
+		catch (Exception ex)
+		{
+			System.Diagnostics.Debug.WriteLine($"JS Injection Error: {ex.Message}");
+		}
+	}
 
-    async Task InjectScriptWithVisitedLinksAsync()
-    {
-        if (lastUrl == null)
-        {
-            return;
-        }
-
-        var isAdBlockActive = settingsService.IsAdBlockerEnabled();
-        var isHistoryActive = settingsService.IsHistoryEnabled();
-
-        try
-        {
-            var visitedJoined = JsonSerializer.Serialize(visitedUrls);
-
-            using var stream = await FileSystem.OpenAppPackageFileAsync("adsRemover.js").ConfigureAwait(true);
-            using var reader = new StreamReader(stream);
-            var jsContent = await reader.ReadToEndAsync().ConfigureAwait(true);
-
-            jsContent = jsContent.Replace("{isAdBlockEnabled}", isAdBlockActive.ToString().ToLower());
-            jsContent = jsContent.Replace("{isHistoryEnabled}", isHistoryActive.ToString().ToLower());
-            jsContent = jsContent.Replace("{visitedJoined}", visitedJoined);
-
-            await MainWebView.EvaluateJavaScriptAsync(jsContent).ConfigureAwait(true);
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"JS Injection Error: {ex.Message}");
-        }
-    }
-
-    #endregion
+	#endregion
 
     #region Helpers
 
@@ -261,40 +232,8 @@ public partial class MainPage : PageBase, IDisposable
 
     void UpdateKeepScreenOn(string? url)
     {
-        DeviceDisplay.KeepScreenOn = ShouldKeepScreenOn(url);
+        DeviceDisplay.KeepScreenOn = readingSessionService.ShouldKeepScreenOn(url, chargingService.IsCharging);
     }
-
-    bool ShouldKeepScreenOn(string? url)
-    {
-        var mode = settingsService.GetKeepScreenOnMode();
-
-        if (mode == KeepScreenOnMode.Disabled)
-        {
-            return false;
-        }
-
-        var isLecture = IsLecturePage(url) ?? false;
-
-        return mode switch
-        {
-            KeepScreenOnMode.AllPages => true,
-            KeepScreenOnMode.ReadingOnly => isLecture,
-            KeepScreenOnMode.ChargingOnly => isLecture && chargingService.IsCharging,
-            _ => false
-        };
-    }
-
-    bool ShouldEnableFullScreen(string url)
-    {
-        return settingsService.GetFullScreenMode() switch
-        {
-            FullScreenMode.AllPages => true,
-            FullScreenMode.ReadingOnly => IsLecturePage(url) ?? false,
-            _ => false
-        };
-    }
-
-    static bool? IsLecturePage(string? url) => url?.Contains("/lecture-en-ligne");
 
     void ApplyUserTheme()
     {

@@ -1,8 +1,10 @@
-﻿namespace Scan_Manga.Controls;
+﻿using Scan_Manga.Constants;
+
+namespace Scan_Manga.Controls;
 
 public partial class CustomWebView : WebView
 {
-    public static string DefaultUrl { get; private set; } = GetDefaultUrl();
+    public static string DefaultUrl { get; private set; } = WebConstants.DefaultUrl;
 
     public event EventHandler<WebViewErrorEventArgs>? HttpErrorOccurred;
 
@@ -59,15 +61,6 @@ public partial class CustomWebView : WebView
     {
         HasError = false;
         Reload();
-    }
-
-    static string GetDefaultUrl()
-    {
-#if ANDROID || IOS
-        return "https://m.scan-manga.com/?po";
-#else
-        return "https://www.scan-manga.com/?home";
-#endif
     }
 }
 
