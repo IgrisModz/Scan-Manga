@@ -24,7 +24,8 @@
                FontAttributes="{Binding FontAttributes}"
                HorizontalTextAlignment="Center"
                LineBreakMode="TailTruncation"
-               MaxLines="1"
+               MaximumWidthRequest="80"
+               MaxLines="2"
                TextTransform="{Binding TextTransform}"
                TextColor="{Binding TextColor}"
                Text="{Binding Text}" />
