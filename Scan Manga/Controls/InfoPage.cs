@@ -12,7 +12,11 @@ public partial class InfoPage : PageBase
 	bool isOpening;
 #endif
 
-	public InfoPage()
+	public InfoPage() : this(true)
+	{
+	}
+
+	protected InfoPage(bool scrollContent)
 	{
 		ControlTemplate = new ControlTemplate(() =>
 		{
@@ -25,7 +29,7 @@ public partial class InfoPage : PageBase
 			{
 				Margin = new Thickness(20),
 				Padding = new Thickness(20),
-				VerticalOptions = LayoutOptions.Start,
+				VerticalOptions = scrollContent ? LayoutOptions.Start : LayoutOptions.Fill,
 				Content = contentPresenter
 			};
 
@@ -37,12 +41,9 @@ public partial class InfoPage : PageBase
 			};
 			contentGrid.Children.Add(border);
 
-			var scrollView = new ScrollView
-			{
-				Content = contentGrid
-			};
+			View contentHost = scrollContent ? new ScrollView { Content = contentGrid } : contentGrid;
 
-			Grid.SetRow(scrollView, 1);
+			Grid.SetRow(contentHost, 1);
 
 			var rootGrid = new Grid
 			{
@@ -54,7 +55,7 @@ public partial class InfoPage : PageBase
 			};
 
 			rootGrid.Children.Add(header);
-			rootGrid.Children.Add(scrollView);
+			rootGrid.Children.Add(contentHost);
 
 			var customOverlay = new CustomOverlay();
 			Grid.SetRowSpan(customOverlay, 2);
