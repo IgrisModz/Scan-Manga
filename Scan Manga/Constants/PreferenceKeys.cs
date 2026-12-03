@@ -10,4 +10,6 @@ public static class PreferenceKeys
     public const string IsHistoryEnabled = nameof(IsHistoryEnabled);
     public const string LastUrl = nameof(LastUrl);
     public const string VisitedUrls = nameof(VisitedUrls);
+    public const string HistoryEntries = nameof(HistoryEntries);
+    public const string HistoryRetention = nameof(HistoryRetention);
 }

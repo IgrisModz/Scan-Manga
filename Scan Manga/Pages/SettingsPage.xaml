@@ -91,6 +91,15 @@
                         <Label Grid.Column="1" Text="Enregistrer l'historique" VerticalOptions="Center" FontAttributes="Bold"/>
                         <Switch Grid.Column="2" IsToggled="{Binding IsHistoryEnabled}" behaviors:CursorBehavior.Cursor="Hand" />
                     </Grid>
+                    <Label Text="Désactiver l'enregistrement ne supprime pas l'historique existant." FontSize="12"/>
+                    <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
+                        <mi:MaterialSymbolsRoundedIcon Icon="History" FontSize="26" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" VerticalOptions="Center"/>
+                        <Label Grid.Column="1" Text="Effacement automatique" VerticalOptions="Center" FontAttributes="Bold"/>
+                        <controls:MaterialPicker Grid.Column="2" WidthRequest="150" Variant="Filled"
+                                                 Options="{Binding HistoryRetentionOptions}"
+                                                 SelectedOption="{Binding SelectedHistoryRetention}"/>
+                    </Grid>
+                    <Label Text="Les liens sans date provenant de l'ancien historique restent conservés. Le nettoyage a lieu lors de l'utilisation de l'application." FontSize="12"/>
                 </VerticalStackLayout>
             </controls:SettingsSection>
 
@@ -106,24 +115,23 @@
                                      TextTransform="Default"
                                      IconSize="28"
                                      IconColor="#ff453a"
-                                     Icon="DeleteForever"
+                                     Icon="DeleteHistory"
                                      Text="Vider l'historique"
                                      behaviors:CursorBehavior.Cursor="Hand"
                                      Command="{Binding ClearHistoryCommand}" />
 
-                <controls:IconButton x:Name="GoBackLayout"
-                                     Grid.Column="1"
+                <controls:IconButton Grid.Column="1"
                                      HorizontalOptions="Center"
                                      FontSize="11"
-                                     TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                     TextColor="#ff453a"
                                      FontAttributes="None"
                                      TextTransform="Default"
                                      IconSize="28"
-                                     IconColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                                     Icon="ArrowBack"
-                                     Text="Retour"
+                                     IconColor="#ff453a"
+                                     Icon="DeleteForever"
+                                     Text="Oublier la dernière page"
                                      behaviors:CursorBehavior.Cursor="Hand"
-                                     Clicked="OnBackClicked"/>
+                                     Command="{Binding ClearLastUrlCommand}" />
 
             </Grid>
 

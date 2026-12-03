@@ -15,6 +15,14 @@ public enum KeepScreenOnMode
     Disabled = 3
 }
 
+public enum HistoryRetention
+{
+    Never = 0,
+    SevenDays = 7,
+    ThirtyDays = 30,
+    NinetyDays = 90
+}
+
 public enum PickerVariant
 {
     Outlined,

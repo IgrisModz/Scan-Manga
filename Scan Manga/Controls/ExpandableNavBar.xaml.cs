@@ -29,6 +29,7 @@ public partial class ExpandableNavBar : Grid, IDisposable
 
 	public event EventHandler? RefreshClicked;
 	public event EventHandler? HomeClicked;
+	public event EventHandler<string>? HistoryUrlSelected;
 
 	public ExpandableNavBar()
 	{
@@ -299,6 +300,24 @@ public partial class ExpandableNavBar : Grid, IDisposable
 
 	void OnSettingsClicked(object? sender, EventArgs e)
 		=> SafeFireAndForget(cancellationToken => NavigateToAsync<SettingsPage>(cancellationToken));
+
+	void OnHistoryClicked(object? sender, EventArgs e)
+		=> SafeFireAndForget(cancellationToken => ExecuteSafelyAsync(
+			innerToken => ButtonTapAsync(async () =>
+			{
+				var services = Handler?.MauiContext?.Services
+					?? throw new InvalidOperationException("Navigation services are unavailable.");
+				var page = new HistoryPage(services.GetRequiredService<Scan_Manga.Services.ISettingsService>(),
+					url => HistoryUrlSelected?.Invoke(this, url));
+#if WINDOWS
+				var window = Window ?? throw new InvalidOperationException("Navigation window is unavailable.");
+				page.PrepareModalOpening(window.Height);
+#endif
+				await Navigation.PushModalAsync(page, true);
+#if WINDOWS
+				await page.AnimateModalOpeningAsync();
+#endif
+			}, innerToken), cancellationToken));
 
 	void OnRefreshClicked(object? sender, EventArgs e)
 		=> SafeFireAndForget(cancellationToken => RaiseButtonTapEventAsync(RefreshClicked, cancellationToken));

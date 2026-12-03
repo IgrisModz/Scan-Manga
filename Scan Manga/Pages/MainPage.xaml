@@ -64,7 +64,8 @@
 
         <controls:ExpandableNavBar x:Name="NavBar"
                                    RefreshClicked="OnRefresh"
-                                   HomeClicked="OnHomeClicked" />
+                                   HomeClicked="OnHomeClicked"
+                                   HistoryUrlSelected="OnHistoryUrlSelected" />
     </Grid>
 
 </controls:PageBase>

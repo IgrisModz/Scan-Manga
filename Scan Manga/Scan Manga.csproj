@@ -94,6 +94,9 @@
 	  <MauiXaml Update="Controls\IconButton.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
+	  <MauiXaml Update="Pages\HistoryPage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
 	  <MauiXaml Update="Pages\LegalNoticesPage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>

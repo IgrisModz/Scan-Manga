@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<controls:InfoPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                   xmlns:controls="clr-namespace:Scan_Manga.Controls"
+                   xmlns:models="clr-namespace:Scan_Manga.Models"
+                   xmlns:mi="http://www.igrismodz.com/dotnet/2026/maui/icons"
+                   x:Class="Scan_Manga.Pages.HistoryPage"
+                   Title="Historique">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <mi:MaterialSymbolsRoundedIcon Icon="History" FontSize="32" VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
+            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                <Label Text="Historique" FontSize="26" FontAttributes="Bold"/>
+                <Label Text="Retrouvez vos pages consultées" FontSize="12"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"/>
+            </VerticalStackLayout>
+        </Grid>
+
+        <SearchBar x:Name="HistorySearch" Grid.Row="1" Placeholder="Rechercher une adresse"
+                   TextChanged="OnSearchChanged"/>
+        <Label x:Name="StatusLabel" Grid.Row="2" FontSize="12"
+               TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"/>
+
+        <CollectionView x:Name="HistoryList" Grid.Row="3" SelectionMode="None">
+            <CollectionView.EmptyView>
+                <Label Text="Aucun lien trouvé." HorizontalOptions="Center" VerticalOptions="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"/>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:HistoryEntry">
+                    <Border Margin="0,0,0,8" Padding="12" StrokeShape="RoundRectangle 12"
+                            Background="{AppThemeBinding Light=#F4F8FC, Dark={StaticResource Gray900}}">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                            <Label Grid.ColumnSpan="2" Text="{Binding Url}" FontAttributes="Bold"
+                                   MaxLines="2" LineBreakMode="TailTruncation"/>
+                            <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding VisitDate}" FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"/>
+                            <Button Grid.Row="2" Text="Ouvrir" HorizontalOptions="Start"
+                                    CommandParameter="{Binding .}" Clicked="OnOpenClicked"
+                                    AutomationId="OpenHistoryEntry"/>
+                            <Button Grid.Row="2" Grid.Column="1" Text="Supprimer" BackgroundColor="Transparent"
+                                    TextColor="#E44A40" CommandParameter="{Binding .}" Clicked="OnDeleteClicked"
+                                    AutomationId="DeleteHistoryEntry"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</controls:InfoPage>

@@ -5,6 +5,10 @@
     // Le {visitedJoined} sera remplacé par le tableau JSON brut, ex: ["url1", "url2"]
     var visitedSet = new Set({visitedJoined});
 
+    if (window.scanMangaCleanup) window.scanMangaCleanup();
+    document.getElementById('scan-manga-ad-style')?.remove();
+    document.getElementById('scan-manga-history-style')?.remove();
+
     if (enableAdBlock) {
         // Sélecteurs pour masquage CSS immédiat (Visuel)
         const adSelectors = [
@@ -23,6 +27,7 @@
 
 
         const styleAds = document.createElement('style');
+        styleAds.id = 'scan-manga-ad-style';
         styleAds.textContent = adSelectors.join(',') + ' { display: none !important; }';
         document.head.appendChild(styleAds);
     }
@@ -30,10 +35,11 @@
     if (enableColoration) {
         // Style pour les liens visités
         const styleColors = document.createElement('style');
+        styleColors.id = 'scan-manga-history-style';
         styleColors.textContent = `
-            span.i a.visited,
-            a.l_read.visited,
-            div.top a.atop.visited {
+            span.i a.scan-manga-visited,
+            a.l_read.scan-manga-visited,
+            div.top a.atop.scan-manga-visited {
             color: #e0a19d !important;
             }
         `;
@@ -103,14 +109,10 @@
     }
 
     function colorizeLinks() {
-        if (!enableColoration) return;
-
-        const selectors = 'span.i a:not(.visited), a.l_read:not(.visited), div.top a.atop:not(.visited)';
+        const selectors = 'span.i a, a.l_read, div.top a.atop';
         var anchors = document.querySelectorAll(selectors);
         anchors.forEach(function (link) {
-            if (visitedSet.has(link.href)) {
-                link.classList.add('visited');
-            }
+            link.classList.toggle('scan-manga-visited', enableColoration && visitedSet.has(link.href));
         });
     }
 
@@ -125,10 +127,14 @@
 
     // Exécution initiale
     if (enableAdBlock) cleanDOM();
-    if (enableColoration) colorizeLinks();
+    colorizeLinks();
 
     // Démarrage de la surveillance si l'une des options est active
     if (enableAdBlock || enableColoration) {
+        window.scanMangaCleanup = () => {
+            adObserver.disconnect();
+            clearTimeout(timeout);
+        };
         adObserver.observe(document.body || document.documentElement, {
             childList: true,
             subtree: true,

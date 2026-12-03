@@ -66,6 +66,8 @@
                                HorizontalOptions="Center"
                                Opacity="0.6" />
 
+                        <controls:IconButton Icon="History" Text="Historique" behaviors:CursorBehavior.Cursor="Hand" Clicked="OnHistoryClicked" />
+
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
                             <controls:IconButton x:Name="NoticesButton" Grid.Column="0" Icon="Gavel" Text="Légal" behaviors:CursorBehavior.Cursor="Hand" Clicked="OnNoticesClicked" />
                             <controls:IconButton x:Name="TermsButton" Grid.Column="1" Icon="Description" Text="CGU" behaviors:CursorBehavior.Cursor="Hand" Clicked="OnTermsClicked" />

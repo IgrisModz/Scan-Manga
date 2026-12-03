@@ -1,3 +1,5 @@
+using Scan_Manga.Models;
+
 namespace Scan_Manga.Services;
 
 public interface ISettingsService
@@ -22,8 +24,12 @@ public interface ISettingsService
 
     string GetLastUrl();
     void SetLastUrl(string url);
+    void ClearLastUrl();
 
-    HashSet<string> GetVisitedUrls();
-    void SetVisitedUrls(HashSet<string> urls);
+    HistoryRetention GetHistoryRetention();
+    void SetHistoryRetention(HistoryRetention retention);
+    List<HistoryEntry> GetHistory();
+    void RecordVisit(string url);
+    void RemoveHistoryEntry(string url);
     void ClearVisitedUrls();
 }

@@ -8,7 +8,7 @@ namespace Scan_Manga.ViewModels;
 
 public partial class SettingsViewModel : ObservableObject
 {
-    enum OverlayContext { None, ClearHistory, Help }
+    enum OverlayContext { None, ClearHistory, ClearLastUrl, Help }
     OverlayContext currentContext = OverlayContext.None;
 
     readonly ISettingsService settingsService;
@@ -35,10 +35,19 @@ public partial class SettingsViewModel : ObservableObject
         new("Désactivé", MaterialSymbolsRoundedIcons.ScreenLockRotation, KeepScreenOnMode.Disabled)
     ];
 
+    public List<SelectOption> HistoryRetentionOptions { get; } =
+    [
+        new("Jamais", MaterialSymbolsRoundedIcons.History, HistoryRetention.Never),
+        new("7 jours", MaterialSymbolsRoundedIcons.History, HistoryRetention.SevenDays),
+        new("30 jours", MaterialSymbolsRoundedIcons.History, HistoryRetention.ThirtyDays),
+        new("90 jours", MaterialSymbolsRoundedIcons.History, HistoryRetention.NinetyDays)
+    ];
+
     [ObservableProperty] public partial SelectOption SelectedAppTheme { get; set; }
 
     [ObservableProperty] public partial SelectOption SelectedFullScreenMode { get; set; }
     [ObservableProperty] public partial SelectOption SelectedKeepScreenOnMode { get; set; }
+    [ObservableProperty] public partial SelectOption SelectedHistoryRetention { get; set; }
     [ObservableProperty] public partial bool IsAdBlockerEnabled { get; set; }
     [ObservableProperty] public partial bool LoadLastUrlOnStartup { get; set; }
     [ObservableProperty] public partial bool IsHistoryEnabled { get; set; }
@@ -58,6 +67,7 @@ public partial class SettingsViewModel : ObservableObject
         var savedKeepScreenOnMode = settingsService.GetKeepScreenOnMode();
         SelectedKeepScreenOnMode = KeepScreenOnOptions.First(m => (KeepScreenOnMode)m.Value == savedKeepScreenOnMode);
 
+        SelectedHistoryRetention = HistoryRetentionOptions.First(option => (HistoryRetention)option.Value == settingsService.GetHistoryRetention());
         IsAdBlockerEnabled = settingsService.IsAdBlockerEnabled();
         LoadLastUrlOnStartup = settingsService.LoadLastUrlOnStartup();
         IsHistoryEnabled = settingsService.IsHistoryEnabled();
@@ -72,6 +82,7 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnSelectedFullScreenModeChanged(SelectOption value) => settingsService.SetFullScreenMode((FullScreenMode)value.Value);
     partial void OnSelectedKeepScreenOnModeChanged(SelectOption value) => settingsService.SetKeepScreenOnMode((KeepScreenOnMode)value.Value);
+    partial void OnSelectedHistoryRetentionChanged(SelectOption value) => settingsService.SetHistoryRetention((HistoryRetention)value.Value);
     partial void OnIsAdBlockerEnabledChanged(bool value) => settingsService.SetAdBlockerEnabled(value);
     partial void OnLoadLastUrlOnStartupChanged(bool value) => settingsService.SetLoadLastUrlOnStartup(value);
     partial void OnIsHistoryEnabledChanged(bool value) => settingsService.SetHistoryEnabled(value);
@@ -83,7 +94,21 @@ public partial class SettingsViewModel : ObservableObject
         Overlay = new Overlay
         {
             Title = "Historique",
-            Message = "Effacer les données locales ?",
+            Message = "Effacer tous les liens de l'historique ? La dernière page reste enregistrée séparément.",
+            ConfirmText = "Oui",
+            CancelText = "Non",
+            IsVisible = true
+        };
+    }
+
+    [RelayCommand]
+    void ClearLastUrl()
+    {
+        currentContext = OverlayContext.ClearLastUrl;
+        Overlay = new Overlay
+        {
+            Title = "Dernière page",
+            Message = "Oublier la dernière page enregistrée ? L'historique ne sera pas modifié.",
             ConfirmText = "Oui",
             CancelText = "Non",
             IsVisible = true
@@ -97,7 +122,7 @@ public partial class SettingsViewModel : ObservableObject
         Overlay = new Overlay
         {
             Title = "Reprendre la lecture",
-            Message = "Si activé, l'application mémorisera votre dernière page visitée...",
+            Message = "Si activé, l'application ouvre la dernière page enregistrée au démarrage. Cette page est enregistrée séparément de l'historique.",
             ConfirmText = "Ok",
             CancelText = string.Empty, // Cache le bouton annuler
             IsVisible = true
@@ -121,6 +146,11 @@ public partial class SettingsViewModel : ObservableObject
                 settingsService.ClearVisitedUrls();
                 currentContext = OverlayContext.None;
                 ShowSuccessAlert("L'historique a été vidé.");
+                break;
+            case OverlayContext.ClearLastUrl:
+                settingsService.ClearLastUrl();
+                currentContext = OverlayContext.None;
+                ShowSuccessAlert("La dernière page enregistrée a été oubliée.");
                 break;
             case OverlayContext.Help:
                 currentContext = OverlayContext.None;

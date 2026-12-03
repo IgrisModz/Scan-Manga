@@ -43,6 +43,7 @@ public partial class MainPage : PageBase, IDisposable
     {
         base.OnAppearing();
         isNavigating = false;
+        var returning = !isFirstAppearance;
 
         if (isFirstAppearance)
         {
@@ -55,7 +56,14 @@ public partial class MainPage : PageBase, IDisposable
             MainWebView.Source = lastUrl;
         }
 
-        visitedUrls = settingsService.IsHistoryEnabled() ? settingsService.GetVisitedUrls() : [];
+        var history = settingsService.GetHistory();
+        visitedUrls = settingsService.IsHistoryEnabled()
+            ? history.Select(entry => entry.Url).ToHashSet()
+            : [];
+        if (returning)
+        {
+            _ = InjectScriptWithVisitedLinksAsync();
+        }
         UpdateKeepScreenOn(lastUrl);
 
         if (lastUrl is not null && Window is not null)
@@ -72,16 +80,6 @@ public partial class MainPage : PageBase, IDisposable
         isNavigating = true;
         fullScreenCts?.Cancel();
         DeviceDisplay.KeepScreenOn = false;
-
-        if (lastUrl != null)
-        {
-            settingsService.SetLastUrl(lastUrl);
-        }
-
-        if (settingsService.IsHistoryEnabled())
-        {
-            settingsService.SetVisitedUrls(visitedUrls);
-        }
 
         base.OnDisappearing();
     }
@@ -161,6 +159,11 @@ public partial class MainPage : PageBase, IDisposable
 
 		try
 		{
+			if (isNavigating)
+			{
+				return;
+			}
+
 			if (MainWebView.HasError)
 			{
 				OfflineOverlay.IsVisible = true;
@@ -203,15 +206,8 @@ public partial class MainPage : PageBase, IDisposable
             return;
         }
 
-        if (visitedUrls.Add(url))
-        {
-			if (visitedUrls.Count > 2000)
-			{
-				visitedUrls = [.. visitedUrls.Skip(visitedUrls.Count - 2000)];
-			}
-
-			settingsService.SetVisitedUrls(visitedUrls);
-        }
+		settingsService.RecordVisit(url);
+		visitedUrls = settingsService.GetHistory().Select(entry => entry.Url).ToHashSet();
     }
 
     #endregion
@@ -227,11 +223,6 @@ public partial class MainPage : PageBase, IDisposable
 
         var isAdBlockActive = settingsService.IsAdBlockerEnabled();
         var isHistoryActive = settingsService.IsHistoryEnabled();
-
-        if (!isAdBlockActive && !isHistoryActive)
-        {
-            return;
-        }
 
         try
         {
@@ -334,6 +325,8 @@ public partial class MainPage : PageBase, IDisposable
     }
 
     void OnHomeClicked(object? sender, EventArgs e) => MainWebView.Source = CustomWebView.DefaultUrl;
+
+    void OnHistoryUrlSelected(object? sender, string url) => MainWebView.Source = url;
 
     #endregion
 
