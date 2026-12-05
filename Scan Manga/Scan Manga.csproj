@@ -61,12 +61,12 @@
 	<ItemGroup>
 		<PackageReference Include="CommunityToolkit.Maui" Version="16.0.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-		<PackageReference Include="IgrisModz.MauiFullScreen" Version="1.1.0" />
+		<PackageReference Include="IgrisModz.MauiFullScreen" Version="2.0.0" />
 		<PackageReference Include="IgrisModz.MauiIcons.FontAwesome.Brands" Version="1.1.0" />
 		<PackageReference Include="IgrisModz.MauiIcons.MaterialSymbols.Rounded" Version="1.1.0" />
 		<PackageReference Include="IgrisModz.Plugin.DeviceCharging" Version="1.0.0" />
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiPackageVersion)" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.15" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
 	</ItemGroup>
 
 	<ItemGroup>

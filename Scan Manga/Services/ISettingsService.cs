@@ -1,5 +1,3 @@
-using Scan_Manga.Models;
-
 namespace Scan_Manga.Services;
 
 public interface ISettingsService
@@ -28,8 +26,4 @@ public interface ISettingsService
 
     HistoryRetention GetHistoryRetention();
     void SetHistoryRetention(HistoryRetention retention);
-    List<HistoryEntry> GetHistory();
-    void RecordVisit(string url);
-    void RemoveHistoryEntry(string url);
-    void ClearVisitedUrls();
 }

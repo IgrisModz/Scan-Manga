@@ -1,7 +1,6 @@
 ﻿using MauiFullScreen;
 using Plugin.DeviceCharging;
 using Scan_Manga.Controls;
-using Scan_Manga.Services;
 using Scan_Manga.ViewModels;
 
 namespace Scan_Manga.Pages;
@@ -9,23 +8,16 @@ namespace Scan_Manga.Pages;
 public partial class MainPage : PageBase, IDisposable
 {
     readonly IChargingService chargingService;
-    readonly ISettingsService settingsService;
-    readonly IReadingSessionService readingSessionService;
-
-    string? lastUrl;
+    readonly MainViewModel viewModel;
     bool isFirstAppearance = true;
     bool isNavigating;
     CancellationTokenSource? fullScreenCts;
     bool disposed;
 
-    public MainPage(
-        IChargingService chargingService,
-        ISettingsService settingsService,
-        IReadingSessionService readingSessionService)
+    public MainPage(IChargingService chargingService, MainViewModel viewModel)
     {
         this.chargingService = chargingService ?? throw new ArgumentNullException(nameof(chargingService));
-        this.settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
-        this.readingSessionService = readingSessionService ?? throw new ArgumentNullException(nameof(readingSessionService));
+        this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
 
         InitializeComponent();
         ConfigureWebViewContainer();
@@ -34,8 +26,9 @@ public partial class MainPage : PageBase, IDisposable
         MainWebView.Navigated += OnWebViewNavigated;
         MainWebView.HttpErrorOccurred += OnHttpErrorOccurred;
         Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
+        this.viewModel.RefreshRequested += OnRefreshRequested;
 
-        BindingContext = new MainViewModel(MainWebView.ReloadPage);
+        BindingContext = this.viewModel;
     }
 
     partial void ConfigureWebViewContainer();
@@ -52,22 +45,67 @@ public partial class MainPage : PageBase, IDisposable
         {
             isFirstAppearance = false;
             ApplyUserTheme();
-            lastUrl = readingSessionService.GetStartupUrl();
-            MainWebView.Source = lastUrl;
+            MainWebView.Source = viewModel.GetStartupUrl();
         }
 
         if (returning)
         {
             _ = InjectScriptWithVisitedLinksAsync();
         }
-        UpdateKeepScreenOn(lastUrl);
+        UpdateKeepScreenOn(viewModel.CurrentUrl);
 
-        if (lastUrl is not null && Window is not null)
+        if (viewModel.CurrentUrl is not null && Window is { } window)
         {
-            fullScreenCts?.Cancel();
-            var fullScreen = readingSessionService.ShouldEnableFullScreen(lastUrl);
-            Window.SetFullScreen(fullScreen);
+            if (window.Handler is not null)
+            {
+                ApplyFullScreen(window);
+            }
+            else
+            {
+                // The native window handler is attached after the Window is set; SetFullScreen requires it.
+                void OnWindowHandlerChanged(object? sender, EventArgs e)
+                {
+                    if (sender is not Window w || w.Handler is null)
+                    {
+                        return;
+                    }
+
+                    w.HandlerChanged -= OnWindowHandlerChanged;
+                    if (!isNavigating && viewModel.CurrentUrl is not null)
+                    {
+                        ApplyFullScreen(w);
+                    }
+                }
+
+                window.HandlerChanged += OnWindowHandlerChanged;
+            }
+        }
+    }
+
+    void ApplyFullScreen(Window window, int attempt = 0)
+    {
+        fullScreenCts?.Cancel();
+        var fullScreen = viewModel.ShouldEnableFullScreen(viewModel.CurrentUrl!);
+
+        try
+        {
+            window.SetFullScreen(fullScreen);
             ApplySafeArea(fullScreen);
+        }
+        catch (InvalidOperationException) when (attempt < 5)
+        {
+            // Window.Handler can be set before the native window is attached (first Shell appearance); retry shortly.
+            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(100), () =>
+            {
+                if (!isNavigating && viewModel.CurrentUrl is not null && Window is { } w)
+                {
+                    ApplyFullScreen(w, attempt + 1);
+                }
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            System.Diagnostics.Trace.TraceError($"Full-screen transition error: {ex}");
         }
     }
 
@@ -85,12 +123,12 @@ public partial class MainPage : PageBase, IDisposable
         base.OnHandlerChanged();
         fullScreenCts?.Cancel();
 
-        if (Handler?.MauiContext is null || lastUrl is null || isNavigating)
+        if (Handler?.MauiContext is null || viewModel.CurrentUrl is null || isNavigating)
         {
             return;
         }
 
-        var shouldBeFullScreen = readingSessionService.ShouldEnableFullScreen(lastUrl);
+        var shouldBeFullScreen = viewModel.ShouldEnableFullScreen(viewModel.CurrentUrl);
 
         if (!shouldBeFullScreen)
         {
@@ -134,13 +172,12 @@ public partial class MainPage : PageBase, IDisposable
 
 	void OnHttpErrorOccurred(object? sender, WebViewErrorEventArgs e)
 	{
-		ErrorTitleLabel.Text = e.Title;
-		ErrorMessageLabel.Text = e.Message;
+		viewModel.SetHttpError(e.Title, e.Message);
 	}
 
 	void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
 	{
-		if (e.NetworkAccess == NetworkAccess.Internet && MainWebView.HasError)
+		if (e.NetworkAccess == NetworkAccess.Internet && viewModel.IsOffline)
 		{
 			MainWebView.ReloadPage();
 		}
@@ -148,10 +185,7 @@ public partial class MainPage : PageBase, IDisposable
 
 	async void OnWebViewNavigated(object? sender, WebNavigatedEventArgs e)
 	{
-		if (BindingContext is MainViewModel viewModel)
-		{
-			viewModel.IsRefreshing = false;
-		}
+		viewModel.IsRefreshing = false;
 
 		try
 		{
@@ -162,7 +196,7 @@ public partial class MainPage : PageBase, IDisposable
 
 			if (MainWebView.HasError)
 			{
-				OfflineOverlay.IsVisible = true;
+				viewModel.IsOffline = true;
 				return;
 			}
 
@@ -171,21 +205,19 @@ public partial class MainPage : PageBase, IDisposable
 				return;
 			}
 
-			OfflineOverlay.IsVisible = false;
+			viewModel.IsOffline = false;
 
 			if (!isNavigating)
 			{
 				fullScreenCts?.Cancel();
-				var enableFullScreen = readingSessionService.ShouldEnableFullScreen(e.Url);
+				var enableFullScreen = viewModel.ShouldEnableFullScreen(e.Url);
 				Window?.SetFullScreen(enableFullScreen);
 				ApplySafeArea(enableFullScreen);
 				UpdateKeepScreenOn(e.Url);
 			}
 
-			lastUrl = e.Url;
-			readingSessionService.RecordNavigation(e.Url);
-
-			await InjectScriptWithVisitedLinksAsync().ConfigureAwait(true);
+			var script = await viewModel.RecordNavigationAsync(e.Url).ConfigureAwait(true);
+			await MainWebView.EvaluateJavaScriptAsync(script).ConfigureAwait(true);
 		}
 		catch (Exception ex)
 		{
@@ -199,14 +231,14 @@ public partial class MainPage : PageBase, IDisposable
 
 	async Task InjectScriptWithVisitedLinksAsync()
 	{
-		if (lastUrl is null)
+		if (viewModel.CurrentUrl is null)
 		{
 			return;
 		}
 
 		try
 		{
-			var script = await readingSessionService.CreatePageScriptAsync().ConfigureAwait(true);
+			var script = await viewModel.CreatePageScriptAsync().ConfigureAwait(true);
 			await MainWebView.EvaluateJavaScriptAsync(script).ConfigureAwait(true);
 		}
 		catch (Exception ex)
@@ -225,26 +257,21 @@ public partial class MainPage : PageBase, IDisposable
         {
             if (!isNavigating && !disposed)
             {
-                UpdateKeepScreenOn(lastUrl);
+                UpdateKeepScreenOn(viewModel.CurrentUrl);
             }
         });
     }
 
     void UpdateKeepScreenOn(string? url)
     {
-        DeviceDisplay.KeepScreenOn = readingSessionService.ShouldKeepScreenOn(url, chargingService.IsCharging);
+        DeviceDisplay.KeepScreenOn = viewModel.ShouldKeepScreenOn(url, chargingService.IsCharging);
     }
 
-    void ApplyUserTheme()
-    {
-        var theme = settingsService.GetAppTheme();
-        Application.Current!.UserAppTheme = theme;
-    }
+    void ApplyUserTheme() => Application.Current!.UserAppTheme = viewModel.AppTheme;
 
     void ApplySafeArea(bool isFullScreen)
     {
         SafeAreaEdges = isFullScreen ? SafeAreaEdges.None : SafeAreaEdges.Default;
-        MainRoot.SafeAreaEdges = isFullScreen ? SafeAreaEdges.None : SafeAreaEdges.Default;
     }
 
     #endregion
@@ -252,6 +279,8 @@ public partial class MainPage : PageBase, IDisposable
     #region UI Events
 
     void OnRefresh(object? sender, EventArgs e) => MainWebView.ReloadPage();
+
+    void OnRefreshRequested(object? sender, EventArgs e) => MainWebView.ReloadPage();
 
     protected override bool OnBackButtonPressed()
     {
@@ -265,7 +294,7 @@ public partial class MainPage : PageBase, IDisposable
 
     void OnHomeClicked(object? sender, EventArgs e) => MainWebView.Source = CustomWebView.DefaultUrl;
 
-    void OnHistoryUrlSelected(object? sender, string url) => MainWebView.Source = url;
+	void OnHistoryUrlSelected(object? _, string url) => MainWebView.Source = url;
 
     #endregion
 
@@ -276,6 +305,7 @@ public partial class MainPage : PageBase, IDisposable
             if (disposing)
             {
                 chargingService.ChargingStateChanged -= OnChargingChanged;
+                viewModel.RefreshRequested -= OnRefreshRequested;
                 MainWebView.Navigated -= OnWebViewNavigated;
                 MainWebView.HttpErrorOccurred -= OnHttpErrorOccurred;
                 Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged;

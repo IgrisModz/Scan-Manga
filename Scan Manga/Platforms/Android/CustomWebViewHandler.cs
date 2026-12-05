@@ -1,6 +1,5 @@
 ﻿using System.Runtime.Versioning;
 
-using Android.Content;
 using Android.OS;
 using Android.Util;
 using Android.Webkit;
@@ -10,8 +9,6 @@ using Microsoft.Maui.Handlers;
 using Scan_Manga.Controls;
 using Scan_Manga.Helpers;
 
-using AndroidApp = Android.App;
-using AndroidNet = Android.Net;
 using Webkit = Android.Webkit;
 
 namespace Scan_Manga.Platforms.Android;
@@ -140,27 +137,27 @@ public partial class CustomWebViewHandler : WebViewHandler
             bool isUserGesture,
             Message? resultMsg)
         {
-            var hitTestResult = view?.GetHitTestResult();
-            string? url = hitTestResult?.Extra;
-
-            if (!string.IsNullOrEmpty(url))
+            if (!isUserGesture)
             {
-                if (IsImageUrl(url))
-                {
-                    return false;
-                }
-
-                if (IsInternalDomain(url))
-                {
-                    view?.LoadUrl(url);
-                    return false;
-                }
-
-                OpenInExternalBrowser(url);
                 return false;
             }
 
-            return base.OnCreateWindow(view, isDialog, isUserGesture, resultMsg);
+            var url = view?.GetHitTestResult()?.Extra;
+            if (string.IsNullOrWhiteSpace(url) || IsImageUrl(url))
+            {
+                return false;
+            }
+
+            if (IsInternalDomain(url))
+            {
+                view?.LoadUrl(url);
+            }
+            else if (WebNavigationHelper.CanOpenExternal(url, isUserGesture))
+            {
+                _ = WebNavigationHelper.OpenExternalAsync(url);
+            }
+
+            return false;
         }
     }
 
@@ -176,13 +173,6 @@ public partial class CustomWebViewHandler : WebViewHandler
             base.OnPageFinished(view, url);
 
             baseClient?.OnPageFinished(view, url);
-
-            // Injection JS éventuelle après Cloudflare
-            view?.EvaluateJavascript(@"
-                window.open = function(url) {
-                    window.location.href = url;
-                };
-            ", null);
         }
 
         [SupportedOSPlatform("android23.0")]
@@ -253,11 +243,15 @@ public partial class CustomWebViewHandler : WebViewHandler
 
             if (string.IsNullOrWhiteSpace(url))
             {
+                return true;
+            }
+
+            if (request?.IsForMainFrame != true)
+            {
                 return false;
             }
 
-            // Cloudflare challenge
-            if (url.Contains("/cdn-cgi/", StringComparison.OrdinalIgnoreCase))
+            if (WebNavigationHelper.IsCloudflareChallenge(url))
             {
                 return false;
             }
@@ -272,76 +266,27 @@ public partial class CustomWebViewHandler : WebViewHandler
                 return false;
             }
 
-            OpenInExternalBrowser(url);
+            if (WebNavigationHelper.CanOpenExternal(url, request.HasGesture))
+            {
+                _ = WebNavigationHelper.OpenExternalAsync(url);
+            }
 
             return true;
         }
-    }
 
-    static bool IsInternalDomain(string url)
-    {
-        if (string.IsNullOrWhiteSpace(url))
+        public override bool ShouldOverrideUrlLoading(Webkit.WebView? view, string? url)
         {
-            return false;
-        }
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                return true;
+            }
 
-        try
-        {
-            var uri = new Uri(url);
-
-            return uri.Host.Equals(
-                       "scan-manga.com",
-                       StringComparison.OrdinalIgnoreCase)
-                   ||
-                   uri.Host.EndsWith(
-                       ".scan-manga.com",
-                       StringComparison.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            return false;
+            return !WebNavigationHelper.IsCloudflareChallenge(url) &&
+                (IsImageUrl(url) || !IsInternalDomain(url));
         }
     }
 
-    static bool IsImageUrl(string url)
-    {
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            return false;
-        }
+    static bool IsInternalDomain(string url) => WebNavigationHelper.IsInternalDomain(url);
 
-        var extensions =
-            new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg" };
-
-        if (extensions.Any(ext =>
-                url.Contains(ext, StringComparison.OrdinalIgnoreCase)))
-        {
-            return true;
-        }
-
-        var keywords =
-            new[] { "/uploads/", "/images/", "static.scan-manga", "img-manga" };
-
-        return keywords.Any(key =>
-            url.Contains(key, StringComparison.OrdinalIgnoreCase));
-    }
-
-    static void OpenInExternalBrowser(string url)
-    {
-        try
-        {
-            var intent = new Intent(
-                Intent.ActionView,
-                AndroidNet.Uri.Parse(url));
-
-            intent.AddFlags(ActivityFlags.NewTask);
-
-            AndroidApp.Application.Context.StartActivity(intent);
-        }
-        catch (Exception ex)
-        {
-            Log.Error("CustomWebView",
-                $"Impossible d'ouvrir le lien externe : {ex.Message}");
-        }
-    }
+    static bool IsImageUrl(string url) => WebNavigationHelper.IsImageUrl(url);
 }

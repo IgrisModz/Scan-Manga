@@ -21,10 +21,10 @@
         <Label Text="La dernière page visitée est enregistrée séparément pour permettre la reprise de lecture. Elle peut être oubliée dans les paramètres." />
 
         <Label Style="{StaticResource SubHeadline}" Text="Publicités" />
-        <Label Text="L'application tente de masquer certains éléments du site affiché (publicités) via du JavaScript local. Aucune analyse n’est réalisée et rien n’est envoyé." />
+        <Label Text="L'application peut masquer des éléments du site affiché via du JavaScript local. Pour filtrer les liens externes, elle télécharge depuis GitHub la liste publique StevenBlack/hosts et conserve une copie sur l'appareil. Les liens consultés ne sont pas transmis à GitHub. Comme pour toute connexion Internet, GitHub reçoit l'adresse IP de l'appareil." />
 
         <Label Style="{StaticResource SubHeadline}" Text="Partage des données" />
-        <Label Text="Aucune donnée n’est partagée avec des tiers." />
+        <Label Text="Les sites consultés et les services contactés peuvent recevoir les données nécessaires aux connexions réseau, notamment l'adresse IP." />
 
     </VerticalStackLayout>
     

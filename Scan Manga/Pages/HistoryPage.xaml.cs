@@ -6,14 +6,14 @@ namespace Scan_Manga.Pages;
 
 public sealed partial class HistoryPage : InfoPage
 {
-	readonly ISettingsService settingsService;
+	readonly IHistoryService historyService;
 	readonly Action<string> openUrl;
 	List<HistoryEntry> entries = [];
 	bool isOpening;
 
-	public HistoryPage(ISettingsService settingsService, Action<string> openUrl) : base(false)
+	public HistoryPage(IHistoryService historyService, Action<string> openUrl) : base(false)
 	{
-		this.settingsService = settingsService;
+		this.historyService = historyService;
 		this.openUrl = openUrl;
 		InitializeComponent();
 	}
@@ -21,7 +21,7 @@ public sealed partial class HistoryPage : InfoPage
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
-		entries = settingsService.GetHistory();
+		entries = historyService.GetHistory();
 		RefreshEntries();
 	}
 
@@ -67,7 +67,7 @@ public sealed partial class HistoryPage : InfoPage
 	{
 		if (sender is Button { CommandParameter: HistoryEntry entry })
 		{
-			settingsService.RemoveHistoryEntry(entry.Url);
+			historyService.RemoveHistoryEntry(entry.Url);
 			entries = entries.Where(item => item.Url != entry.Url).ToList();
 			RefreshEntries();
 		}

@@ -31,7 +31,10 @@
         <Label Text="L'application est installée localement sur l’appareil de l’utilisateur et ne possède aucun serveur propre." />
 
         <Label Style="{StaticResource SubHeadline}" Text="Collecte de données" />
-        <Label Text="Aucune donnée personnelle n’est collectée ni envoyée. L’application fonctionne en local et n’envoie aucune information à son développeur ou à un tiers." />
+        <Label Text="L’application conserve les données de navigation localement. Les sites et services contactés, notamment GitHub pour la liste de blocage des liens publicitaires, peuvent recevoir l’adresse IP de l’appareil." />
+
+        <Label Style="{StaticResource SubHeadline}" Text="Liste de blocage" />
+        <Label Text="StevenBlack/hosts, Copyright © 2026 Steven Black, licence MIT. La licence complète est incluse dans l’application (stevenblack-hosts-license.txt) et disponible sur github.com/StevenBlack/hosts." />
 
         <Label Style="{StaticResource SubHeadline}" Text="WebView et site externe" />
         <Label Text="L’application affiche un site tiers via WebView. Le contenu de ce site reste sous la responsabilité de son éditeur." />

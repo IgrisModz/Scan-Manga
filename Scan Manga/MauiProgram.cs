@@ -6,15 +6,15 @@ using Scan_Manga.Services;
 using Scan_Manga.Pages;
 using Scan_Manga.ViewModels;
 
-#if ANDROID || IOS
 using Scan_Manga.Controls;
 using Microsoft.Maui.Handlers;
-#endif
 
 #if ANDROID
 using Scan_Manga.Platforms.Android;
-#elif IOS
+#elif IOS || MACCATALYST
 using Scan_Manga.Platforms.iOS;
+#elif WINDOWS
+using Scan_Manga.Platforms.Windows;
 #endif
 
 #if DEBUG
@@ -40,25 +40,25 @@ public static class MauiProgram
             })
             .ConfigureMauiHandlers(handlers =>
             {
-#if ANDROID || IOS
                 handlers.AddHandler<CustomWebView, CustomWebViewHandler>();
                 handlers.AddHandler<Layout, LayoutHandler>();
-#endif
             });
 
         builder.Services.AddDeviceCharging();
 
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
+        builder.Services.AddSingleton<IHistoryService, HistoryService>();
         builder.Services.AddSingleton<IReadingSessionService, ReadingSessionService>();
 
-        builder.Services.AddSingleton<SettingsViewModel>();
+        builder.Services.AddSingleton<MainViewModel>();
+        builder.Services.AddTransient<SettingsViewModel>();
 
-        builder.Services.AddSingleton<AboutPage>();
-        builder.Services.AddSingleton<DonatePage>();
-        builder.Services.AddSingleton<LegalNoticesPage>();
-        builder.Services.AddSingleton<PrivacyPolicyPage>();
-        builder.Services.AddSingleton<SettingsPage>();
-        builder.Services.AddSingleton<TermsOfUsePage>();
+        builder.Services.AddTransient<AboutPage>();
+        builder.Services.AddTransient<DonatePage>();
+        builder.Services.AddTransient<LegalNoticesPage>();
+        builder.Services.AddTransient<PrivacyPolicyPage>();
+        builder.Services.AddTransient<SettingsPage>();
+        builder.Services.AddTransient<TermsOfUsePage>();
 
         builder.Services.AddSingleton<MainPage>();
 

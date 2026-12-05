@@ -4,13 +4,15 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:android="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific;assembly=Microsoft.Maui.Controls"
+    xmlns:behaviors="clr-namespace:Scan_Manga.Behaviors"
     xmlns:controls="clr-namespace:Scan_Manga.Controls"
     xmlns:vm="clr-namespace:Scan_Manga.ViewModels"
     xmlns:mi="http://www.igrismodz.com/dotnet/2026/maui/icons"
     x:DataType="vm:MainViewModel"
     CustomStatusBarColor="{StaticResource Primary}">
 
-    <Grid x:Name="MainRoot">
+    <Grid x:Name="MainRoot"
+          SafeAreaEdges="None,None,None,SoftInput">
     <!--  Refresh uniquement sur le WebView  -->
         <RefreshView x:Name="WebRefreshView"
                      IsRefreshing="{Binding IsRefreshing}"
@@ -22,7 +24,7 @@
         
         <!--  Offline overlay  -->
         <Grid x:Name="OfflineOverlay"
-              IsVisible="False"
+              IsVisible="{Binding IsOffline}"
               RowDefinitions="Auto,*"
               BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource OffBlack}}">
             <controls:PageHeader />
@@ -33,21 +35,22 @@
                             VerticalOptions="Start">
                         <VerticalStackLayout Padding="25" Spacing="10">
                             <mi:MaterialSymbolsRoundedIcon Icon="ErrorOutline" FontSize="48" TextColor="#FA4336" HorizontalOptions="Center" />
-                            <Label x:Name="ErrorTitleLabel"
-                                   Style="{StaticResource Headline}"
+                            <Label Style="{StaticResource Headline}"
+                                   Text="{Binding ErrorTitle}"
                                    FontSize="28"
                                    HorizontalOptions="Center"
                                    HorizontalTextAlignment="Center"/>
-                            <Label x:Name="ErrorMessageLabel"
-                                   Style="{StaticResource SubHeadline}"
+                            <Label Style="{StaticResource SubHeadline}"
+                                   Text="{Binding ErrorMessage}"
                                    FontSize="18"
                                    Margin="0,0,0,8"
                                    HorizontalOptions="Center"
                                    HorizontalTextAlignment="Center"
-                                   Text="⚠️ Impossible de charger la page.&#x0d;&#x0a;Vérifiez votre connexion Internet."
                                    TextColor="#FF4081"
                                    VerticalOptions="Center" />
-                            <Button Clicked="OnRefresh" Text="Réessayer" />
+                            <Button Clicked="OnRefresh"
+                                    Text="Réessayer"
+                                    behaviors:CursorBehavior.Cursor="Hand" />
                         </VerticalStackLayout>
                     </Border>
                 </Grid>

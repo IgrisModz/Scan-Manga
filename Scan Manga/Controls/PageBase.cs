@@ -86,7 +86,7 @@ public partial class PageBase : ContentPage
         // Dismiss() est asynchrone : attendre que le fragment Android quitte sa fenêtre.
         Dispatcher.Dispatch(() =>
         {
-            if (isAppearing && !FullScreenHelper.IsFullscreen)
+            if (isAppearing && !Window.IsFullScreen())
             {
                 UpdateSystemBars();
             }

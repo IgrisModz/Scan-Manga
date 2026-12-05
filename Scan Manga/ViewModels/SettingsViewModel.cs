@@ -12,6 +12,7 @@ public partial class SettingsViewModel : ObservableObject
     OverlayContext currentContext = OverlayContext.None;
 
     readonly ISettingsService settingsService;
+    readonly IHistoryService historyService;
 
     public List<SelectOption> ThemeOptions { get; } =
     [
@@ -54,9 +55,10 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] public partial Overlay? Overlay { get; set; }
 
-    public SettingsViewModel(ISettingsService settingsService)
+    public SettingsViewModel(ISettingsService settingsService, IHistoryService historyService)
     {
         this.settingsService = settingsService;
+        this.historyService = historyService;
 
         var savedTheme = settingsService.GetAppTheme();
         SelectedAppTheme = ThemeOptions.First(t => (AppTheme)t.Value == savedTheme);
@@ -82,7 +84,11 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnSelectedFullScreenModeChanged(SelectOption value) => settingsService.SetFullScreenMode((FullScreenMode)value.Value);
     partial void OnSelectedKeepScreenOnModeChanged(SelectOption value) => settingsService.SetKeepScreenOnMode((KeepScreenOnMode)value.Value);
-    partial void OnSelectedHistoryRetentionChanged(SelectOption value) => settingsService.SetHistoryRetention((HistoryRetention)value.Value);
+    partial void OnSelectedHistoryRetentionChanged(SelectOption value)
+    {
+        settingsService.SetHistoryRetention((HistoryRetention)value.Value);
+        _ = historyService.GetHistory();
+    }
     partial void OnIsAdBlockerEnabledChanged(bool value) => settingsService.SetAdBlockerEnabled(value);
     partial void OnLoadLastUrlOnStartupChanged(bool value) => settingsService.SetLoadLastUrlOnStartup(value);
     partial void OnIsHistoryEnabledChanged(bool value) => settingsService.SetHistoryEnabled(value);
@@ -143,7 +149,7 @@ public partial class SettingsViewModel : ObservableObject
         switch (currentContext)
         {
             case OverlayContext.ClearHistory:
-                settingsService.ClearVisitedUrls();
+                historyService.Clear();
                 currentContext = OverlayContext.None;
                 ShowSuccessAlert("L'historique a été vidé.");
                 break;

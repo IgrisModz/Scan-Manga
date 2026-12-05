@@ -97,7 +97,7 @@ public static class WebErrorHelper
             )
         };
     }
-#elif IOS
+#elif IOS || MACCATALYST
     static readonly Dictionary<int, WebErrorInfo> iosErrorMap = new()
     {
         [-1000] = new("URL invalide (-1000)", "L'adresse de la page est incorrecte."),

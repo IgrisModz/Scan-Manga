@@ -3,7 +3,7 @@ using Scan_Manga.Constants;
 
 namespace Scan_Manga.Services;
 
-public sealed class ReadingSessionService(ISettingsService settingsService) : IReadingSessionService
+public sealed class ReadingSessionService(ISettingsService settingsService, IHistoryService historyService) : IReadingSessionService
 {
 	public string GetStartupUrl()
 	{
@@ -18,7 +18,7 @@ public sealed class ReadingSessionService(ISettingsService settingsService) : IR
 
 		if (settingsService.IsHistoryEnabled())
 		{
-			settingsService.RecordVisit(url);
+			historyService.RecordVisit(url);
 		}
 	}
 
@@ -51,7 +51,7 @@ public sealed class ReadingSessionService(ISettingsService settingsService) : IR
 		using var reader = new StreamReader(stream);
 		var script = await reader.ReadToEndAsync().ConfigureAwait(true);
 		var visitedUrls = settingsService.IsHistoryEnabled()
-			? settingsService.GetHistory().Select(entry => entry.Url).ToHashSet()
+			? historyService.GetHistory().Select(entry => entry.Url).ToHashSet()
 			: [];
 
 		return script

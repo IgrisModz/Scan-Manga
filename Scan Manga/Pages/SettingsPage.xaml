@@ -61,6 +61,7 @@
                         <Label Grid.Column="1" Text="Bloqueur de publicités" VerticalOptions="Center" FontAttributes="Bold"/>
                         <Switch Grid.Column="2" IsToggled="{Binding IsAdBlockerEnabled}" behaviors:CursorBehavior.Cursor="Hand" />
                     </Grid>
+                    <Label Text="Les liens externes sont filtrés à l'aide de la liste publique StevenBlack/hosts, téléchargée depuis GitHub et conservée sur l'appareil. Les liens consultés ne sont pas transmis à GitHub." FontSize="12"/>
                 </VerticalStackLayout>
             </controls:SettingsSection>
 
