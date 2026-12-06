@@ -1,5 +1,6 @@
-using System.Diagnostics;
 using System.Net.Http;
+using Microsoft.Extensions.Logging;
+using Scan_Manga.Services;
 
 namespace Scan_Manga.Helpers;
 
@@ -30,7 +31,7 @@ static class AdDomainFilter
 						if (domains.Count < 1000)
 						{
 							domains = null;
-							Trace.TraceWarning("La liste publicitaire en cache est invalide.");
+							AppLogger.For(nameof(AdDomainFilter)).LogWarning("The cached ad-block list is invalid.");
 						}
 						else
 						{
@@ -39,16 +40,16 @@ static class AdDomainFilter
 					}
 					else
 					{
-						Trace.TraceWarning("La liste publicitaire en cache est trop volumineuse.");
+						AppLogger.For(nameof(AdDomainFilter)).LogWarning("The cached ad-block list exceeds the allowed size.");
 					}
 				}
 				catch (IOException ex)
 				{
-					Trace.TraceWarning($"Lecture de la liste publicitaire impossible : {ex.Message}");
+					AppLogger.For(nameof(AdDomainFilter)).LogWarning(ex, "Unable to read the cached ad-block list.");
 				}
 				catch (UnauthorizedAccessException ex)
 				{
-					Trace.TraceWarning($"Lecture de la liste publicitaire impossible : {ex.Message}");
+					AppLogger.For(nameof(AdDomainFilter)).LogWarning(ex, "Unable to read the cached ad-block list.");
 				}
 			}
 
@@ -72,16 +73,16 @@ static class AdDomainFilter
 					}
 					catch (IOException ex)
 					{
-						Trace.TraceWarning($"Enregistrement de la liste publicitaire impossible : {ex.Message}");
+						AppLogger.For(nameof(AdDomainFilter)).LogWarning(ex, "Unable to cache the updated ad-block list.");
 					}
 					catch (UnauthorizedAccessException ex)
 					{
-						Trace.TraceWarning($"Enregistrement de la liste publicitaire impossible : {ex.Message}");
+						AppLogger.For(nameof(AdDomainFilter)).LogWarning(ex, "Unable to cache the updated ad-block list.");
 					}
 				}
 				catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidDataException)
 				{
-					Trace.TraceWarning($"Mise à jour de la liste publicitaire impossible : {ex.Message}");
+					AppLogger.For(nameof(AdDomainFilter)).LogWarning(ex, "Unable to refresh the ad-block list.");
 					nextRefreshUtc = DateTime.UtcNow + retryInterval;
 				}
 			}

@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using MauiIcons.MaterialSymbols.Rounded;
 using Scan_Manga.Models;
 using Scan_Manga.Services;
@@ -13,6 +14,8 @@ public partial class SettingsViewModel : ObservableObject
 
     readonly ISettingsService settingsService;
     readonly IHistoryService historyService;
+    readonly IDiagnosticLogService diagnosticLogService;
+    readonly ILogger<SettingsViewModel> logger;
 
     public List<SelectOption> ThemeOptions { get; } =
     [
@@ -55,10 +58,16 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] public partial Overlay? Overlay { get; set; }
 
-    public SettingsViewModel(ISettingsService settingsService, IHistoryService historyService)
-    {
-        this.settingsService = settingsService;
-        this.historyService = historyService;
+	public SettingsViewModel(
+		ISettingsService settingsService,
+		IHistoryService historyService,
+		IDiagnosticLogService diagnosticLogService,
+		ILogger<SettingsViewModel> logger)
+	{
+		this.settingsService = settingsService;
+		this.historyService = historyService;
+		this.diagnosticLogService = diagnosticLogService;
+		this.logger = logger;
 
         var savedTheme = settingsService.GetAppTheme();
         SelectedAppTheme = ThemeOptions.First(t => (AppTheme)t.Value == savedTheme);
@@ -92,6 +101,41 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnIsAdBlockerEnabledChanged(bool value) => settingsService.SetAdBlockerEnabled(value);
     partial void OnLoadLastUrlOnStartupChanged(bool value) => settingsService.SetLoadLastUrlOnStartup(value);
     partial void OnIsHistoryEnabledChanged(bool value) => settingsService.SetHistoryEnabled(value);
+
+    [RelayCommand]
+    async Task ShareDiagnosticLogs()
+    {
+        var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+        if (page is null)
+        {
+            logger.LogWarning("Cannot open the diagnostic log sharing prompt because no page is available.");
+            return;
+        }
+
+        var confirmed = await page.DisplayAlertAsync(
+            "Partager les journaux",
+            "Le journal contient des avertissements et erreurs techniques récents. Les URL sont masquées et rien n'est envoyé automatiquement. Continuer vers la feuille de partage ?",
+            "Continuer",
+            "Annuler");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            await diagnosticLogService.ShareAsync();
+        }
+        catch (FileNotFoundException)
+        {
+            await page.DisplayAlertAsync("Aucun journal", "Aucun journal de diagnostic n'est disponible pour le moment.", "OK");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Unable to share diagnostic logs.");
+            await page.DisplayAlertAsync("Partage impossible", "Les journaux n'ont pas pu être partagés.", "OK");
+        }
+    }
 
     [RelayCommand]
     void ClearHistory()

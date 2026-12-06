@@ -104,6 +104,15 @@
                 </VerticalStackLayout>
             </controls:SettingsSection>
 
+            <controls:SettingsSection Title="DIAGNOSTIC">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Les journaux restent sur cet appareil, sont limités aux avertissements et erreurs récents, et les URL sont masquées. Aucun envoi automatique n'a lieu." FontSize="12"/>
+                    <Button Text="Partager les journaux de diagnostic"
+                            Command="{Binding ShareDiagnosticLogsCommand}"
+                            behaviors:CursorBehavior.Cursor="Hand" />
+                </VerticalStackLayout>
+            </controls:SettingsSection>
+
             <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#EEE, Dark=#333}" Margin="0,10"/>
 
             <Grid ColumnDefinitions="*, *" Padding="0,5">

@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Logging;
 using Scan_Manga.Helpers;
+using Scan_Manga.Services;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
@@ -57,7 +59,7 @@ public partial class CustomOverlay : ContentView
 		}
 		catch (Exception ex)
 		{
-			System.Diagnostics.Trace.TraceError($"Overlay transition error: {ex}");
+			AppLogger.For<CustomOverlay>().LogError(ex, "An error occurred during the overlay transition.");
 		}
 		finally
 		{

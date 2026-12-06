@@ -1,5 +1,7 @@
 using MauiIcons.MaterialSymbols.Rounded;
+using Microsoft.Extensions.Logging;
 using Scan_Manga.Helpers;
+using Scan_Manga.Services;
 using System.Windows.Input;
 
 namespace Scan_Manga.Controls;
@@ -170,7 +172,7 @@ public partial class IconButton : ContentView
 		}
 		catch (Exception ex)
 		{
-			System.Diagnostics.Trace.TraceError($"Button interaction error: {ex}");
+			AppLogger.For<IconButton>().LogError(ex, "An error occurred while handling a button interaction.");
 		}
 		finally
 		{

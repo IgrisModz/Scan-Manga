@@ -1,6 +1,8 @@
 ﻿#if WINDOWS
 using Scan_Manga.Helpers;
 #endif
+using Microsoft.Extensions.Logging;
+using Scan_Manga.Services;
 
 namespace Scan_Manga.Controls;
 
@@ -127,7 +129,7 @@ public partial class InfoPage : PageBase
 #if WINDOWS
 			TranslationY = 0;
 #endif
-			System.Diagnostics.Trace.TraceError($"Modal navigation error: {ex}");
+			AppLogger.For<InfoPage>().LogError(ex, "An error occurred while closing a modal page.");
 		}
 		finally
 		{

@@ -1,6 +1,8 @@
 using CommunityToolkit.Maui.Extensions;
 using MauiIcons.MaterialSymbols.Rounded;
+using Microsoft.Extensions.Logging;
 using Scan_Manga.Models;
+using Scan_Manga.Services;
 
 namespace Scan_Manga.Controls;
 
@@ -92,7 +94,7 @@ public partial class MaterialPicker : ContentView
 		}
 		catch (Exception ex)
 		{
-			System.Diagnostics.Trace.TraceError($"Picker error: {ex}");
+			AppLogger.For<MaterialPicker>().LogError(ex, "An error occurred while opening or handling the selection picker.");
 		}
 		finally
 		{

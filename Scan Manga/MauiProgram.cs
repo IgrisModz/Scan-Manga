@@ -17,9 +17,7 @@ using Scan_Manga.Platforms.iOS;
 using Scan_Manga.Platforms.Windows;
 #endif
 
-#if DEBUG
 using Microsoft.Extensions.Logging;
-#endif
 
 namespace Scan_Manga;
 
@@ -66,10 +64,15 @@ public static class MauiProgram
 
         builder.Services.AddSingleton<MainPage>();
 
+        builder.Logging.ClearProviders();
+        builder.Logging.SetMinimumLevel(LogLevel.Warning);
+        builder.Logging.AddProvider(diagnosticLogProvider);
 #if DEBUG
         builder.Logging.AddDebug();
 #endif
 
-        return builder.Build();
+        var app = builder.Build();
+        AppLogger.Initialize(app.Services.GetRequiredService<ILoggerFactory>());
+        return app;
     }
 }

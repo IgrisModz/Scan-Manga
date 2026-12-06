@@ -1,5 +1,5 @@
 ﻿using MauiFullScreen;
-using Plugin.DeviceCharging;
+using Microsoft.Extensions.Logging;
 using Scan_Manga.Controls;
 using Scan_Manga.Services;
 using Scan_Manga.ViewModels;
@@ -10,15 +10,23 @@ public partial class MainPage : PageBase, IDisposable
 {
     readonly IScreenAwakeService screenAwakeService;
     readonly MainViewModel viewModel;
+    readonly ILogger<MainPage> logger;
+    readonly WebViewNavigationController webViewNavigationController;
     bool isFirstAppearance = true;
     bool isNavigating;
     CancellationTokenSource? fullScreenCts;
     bool disposed;
 
-    public MainPage(IChargingService chargingService, MainViewModel viewModel)
+    public MainPage(
+        IScreenAwakeService screenAwakeService,
+        MainViewModel viewModel,
+        ILogger<MainPage> logger,
+        ILoggerFactory loggerFactory)
     {
         this.screenAwakeService = screenAwakeService ?? throw new ArgumentNullException(nameof(screenAwakeService));
         this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        ArgumentNullException.ThrowIfNull(loggerFactory);
 
         InitializeComponent();
         ConfigureWebViewContainer();
@@ -107,7 +115,7 @@ public partial class MainPage : PageBase, IDisposable
         }
         catch (InvalidOperationException ex)
         {
-            System.Diagnostics.Trace.TraceError($"Full-screen transition error: {ex}");
+            logger.LogError(ex, "Unable to apply the requested full-screen mode after retries.");
         }
     }
 
@@ -158,7 +166,7 @@ public partial class MainPage : PageBase, IDisposable
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceError($"Full-screen transition error: {ex}");
+            logger.LogError(ex, "An error occurred while updating the full-screen mode after a handler change.");
         }
         finally
         {
@@ -174,11 +182,11 @@ public partial class MainPage : PageBase, IDisposable
 	#region WebView
 
 	void OnNavigationCommitted(string url)
-			{
-				fullScreenCts?.Cancel();
+	{
+		fullScreenCts?.Cancel();
 		var enableFullScreen = viewModel.ShouldEnableFullScreen(url);
-				Window?.SetFullScreen(enableFullScreen);
-				ApplySafeArea(enableFullScreen);
+		Window?.SetFullScreen(enableFullScreen);
+		ApplySafeArea(enableFullScreen);
 		screenAwakeService.UpdateUrl(url);
 	}
 

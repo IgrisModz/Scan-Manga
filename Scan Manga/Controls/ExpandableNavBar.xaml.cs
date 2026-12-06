@@ -1,6 +1,8 @@
 using MauiIcons.Core.Extensions;
 using MauiIcons.MaterialSymbols.Rounded;
+using Microsoft.Extensions.Logging;
 using Scan_Manga.Helpers;
+using Scan_Manga.Services;
 using Scan_Manga.Pages;
 
 namespace Scan_Manga.Controls;
@@ -91,7 +93,7 @@ public partial class ExpandableNavBar : Grid, IDisposable
 		}
 		catch (Exception ex)
 		{
-			System.Diagnostics.Trace.TraceError($"Navigation menu error: {ex}");
+			AppLogger.For<ExpandableNavBar>().LogError(ex, "An error occurred while handling a navigation menu action.");
 		}
 	}
 

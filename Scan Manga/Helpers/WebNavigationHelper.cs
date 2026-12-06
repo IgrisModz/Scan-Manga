@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using Microsoft.Extensions.Logging;
+using Scan_Manga.Services;
 
 namespace Scan_Manga.Helpers;
 
@@ -35,14 +36,14 @@ static class WebNavigationHelper
 	{
 		if (!TryGetHttpUri(url, out var uri))
 		{
-			Trace.TraceWarning("Ouverture d'un lien externe invalide bloquée.");
+			AppLogger.For(nameof(WebNavigationHelper)).LogWarning("Blocked an invalid external link.");
 			return;
 		}
 
 		var blocked = await AdDomainFilter.IsBlockedAsync(uri!.IdnHost);
 		if (blocked is null)
 		{
-			Trace.TraceWarning("Ouverture bloquée : la liste publicitaire est indisponible.");
+			AppLogger.For(nameof(WebNavigationHelper)).LogWarning("Blocked external link because the ad-block list is unavailable.");
 			var page = Application.Current?.Windows.FirstOrDefault()?.Page;
 			if (page is not null)
 			{
@@ -59,12 +60,12 @@ static class WebNavigationHelper
 		{
 			if (!await Launcher.Default.OpenAsync(url))
 			{
-				Trace.TraceError($"Impossible d'ouvrir le lien externe : {url}");
+				AppLogger.For(nameof(WebNavigationHelper)).LogError("The platform could not open an external link.");
 			}
 		}
 		catch (Exception ex)
 		{
-			Trace.TraceError($"Impossible d'ouvrir le lien externe : {ex}");
+			AppLogger.For(nameof(WebNavigationHelper)).LogError(ex, "An error occurred while opening an external link.");
 		}
 	}
 }
