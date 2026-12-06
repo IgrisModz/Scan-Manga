@@ -94,7 +94,7 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnIsHistoryEnabledChanged(bool value) => settingsService.SetHistoryEnabled(value);
 
     [RelayCommand]
-    async Task ClearHistory()
+    void ClearHistory()
     {
         currentContext = OverlayContext.ClearHistory;
         Overlay = new Overlay
@@ -122,7 +122,7 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    async Task ShowRestoreHelp()
+    void ShowRestoreHelp()
     {
         currentContext = OverlayContext.Help;
         Overlay = new Overlay
