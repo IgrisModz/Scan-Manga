@@ -9,5 +9,8 @@
     <File Path="LICENSE" />
     <File Path="README.md" />
   </Folder>
-  <Project Path="Scan Manga/Scan Manga.csproj"/>
+  <Project Path="Scan Manga.Tests/Scan Manga.Tests.csproj" />
+  <Project Path="Scan Manga/Scan Manga.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
 </Solution>
