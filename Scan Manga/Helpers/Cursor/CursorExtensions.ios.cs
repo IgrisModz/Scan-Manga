@@ -25,7 +25,7 @@ public static partial class CursorExtensions
 	{
 		public override UIPointerStyle? GetStyleForRegion(UIPointerInteraction interaction, UIPointerRegion region)
 		{
-			if (interaction.View == null)
+			if (interaction.View == null || icon != CursorIcon.Arrow)
 			{
 				return null;
 			}
