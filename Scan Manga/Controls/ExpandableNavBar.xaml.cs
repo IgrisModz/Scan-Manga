@@ -307,8 +307,8 @@ public partial class ExpandableNavBar : Grid, IDisposable
 			{
 				var services = Handler?.MauiContext?.Services
 					?? throw new InvalidOperationException("Navigation services are unavailable.");
-				var page = new HistoryPage(services.GetRequiredService<Scan_Manga.Services.IHistoryService>(),
-					url => HistoryUrlSelected?.Invoke(this, url));
+				var page = services.GetRequiredService<HistoryPage>();
+				page.UrlSelected += OnHistoryPageUrlSelected;
 #if WINDOWS
 				var window = Window ?? throw new InvalidOperationException("Navigation window is unavailable.");
 				page.PrepareModalOpening(window.Height);
@@ -318,6 +318,9 @@ public partial class ExpandableNavBar : Grid, IDisposable
 				await page.AnimateModalOpeningAsync();
 #endif
 			}, innerToken), cancellationToken));
+
+	void OnHistoryPageUrlSelected(object? sender, string url)
+		=> HistoryUrlSelected?.Invoke(this, url);
 
 	void OnRefreshClicked(object? sender, EventArgs e)
 		=> SafeFireAndForget(cancellationToken => RaiseButtonTapEventAsync(RefreshClicked, cancellationToken));

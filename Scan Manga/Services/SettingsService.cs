@@ -12,7 +12,12 @@ public class SettingsService : ISettingsService
 
     public void SetAppTheme(AppTheme theme)
     {
-        Preferences.Set(PreferenceKeys.SelectedAppTheme, theme.ToString());
+		if (!Enum.IsDefined(theme))
+		{
+			throw new ArgumentOutOfRangeException(nameof(theme));
+		}
+
+		Preferences.Set(PreferenceKeys.SelectedAppTheme, theme.ToString());
     }
 
     public FullScreenMode GetFullScreenMode()
@@ -22,19 +27,29 @@ public class SettingsService : ISettingsService
     }
 
     public void SetFullScreenMode(FullScreenMode mode)
-    {
-        Preferences.Set(PreferenceKeys.SelectedFullScreenMode, mode.ToString());
+	{
+		if (!Enum.IsDefined(mode))
+		{
+			throw new ArgumentOutOfRangeException(nameof(mode));
+		}
+
+		Preferences.Set(PreferenceKeys.SelectedFullScreenMode, mode.ToString());
     }
 
     public KeepScreenOnMode GetKeepScreenOnMode()
     {
-        var modeString = Preferences.Get(PreferenceKeys.SelectedKeepScreenOnMode, KeepScreenOnMode.Disabled.ToString());
+		var modeString = Preferences.Get(PreferenceKeys.SelectedKeepScreenOnMode, KeepScreenOnMode.Disabled.ToString());
         return Enum.TryParse<KeepScreenOnMode>(modeString, out var mode) ? mode : KeepScreenOnMode.Disabled;
     }
 
     public void SetKeepScreenOnMode(KeepScreenOnMode mode)
     {
-        Preferences.Set(PreferenceKeys.SelectedKeepScreenOnMode, mode.ToString());
+		if (!Enum.IsDefined(mode))
+		{
+			throw new ArgumentOutOfRangeException(nameof(mode));
+		}
+
+		Preferences.Set(PreferenceKeys.SelectedKeepScreenOnMode, mode.ToString());
     }
 
     public bool IsAdBlockerEnabled()

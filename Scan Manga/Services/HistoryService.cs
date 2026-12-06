@@ -17,7 +17,7 @@ public sealed class HistoryService(ISettingsService settingsService) : IHistoryS
 			var urls = string.IsNullOrEmpty(legacy)
 				? []
 				: JsonSerializer.Deserialize<HashSet<string>>(legacy) ?? throw new JsonException("Invalid legacy history.");
-			entries = urls.Select(url => new HistoryEntry { Url = url }).ToList();
+			entries = [.. urls.Select(url => new HistoryEntry { Url = url })];
 			SaveHistory(entries);
 			Preferences.Remove(PreferenceKeys.VisitedUrls);
 		}
@@ -36,7 +36,7 @@ public sealed class HistoryService(ISettingsService settingsService) : IHistoryS
 			}
 		}
 
-		return entries.OrderByDescending(entry => entry.LastVisitedUtc).ToList();
+		return [.. entries.OrderByDescending(entry => entry.LastVisitedUtc)];
 	}
 
 	public void RecordVisit(string url)

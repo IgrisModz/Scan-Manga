@@ -7,14 +7,14 @@ namespace Scan_Manga.Pages;
 public sealed partial class HistoryPage : InfoPage
 {
 	readonly IHistoryService historyService;
-	readonly Action<string> openUrl;
 	List<HistoryEntry> entries = [];
 	bool isOpening;
 
-	public HistoryPage(IHistoryService historyService, Action<string> openUrl) : base(false)
+	public event EventHandler<string>? UrlSelected;
+
+	public HistoryPage(IHistoryService historyService) : base(false)
 	{
 		this.historyService = historyService;
-		this.openUrl = openUrl;
 		InitializeComponent();
 	}
 
@@ -32,7 +32,7 @@ public sealed partial class HistoryPage : InfoPage
 		var query = HistorySearch.Text?.Trim() ?? string.Empty;
 		var filtered = query.Length == 0
 			? entries
-			: entries.Where(entry => entry.Url.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+			: [.. entries.Where(entry => entry.Url.Contains(query, StringComparison.OrdinalIgnoreCase))];
 		HistoryList.ItemsSource = filtered;
 		StatusLabel.Text = $"{filtered.Count} lien(s) · du plus récent au plus ancien";
 	}
@@ -55,7 +55,7 @@ public sealed partial class HistoryPage : InfoPage
 		try
 		{
 			await Navigation.PopModalAsync(true);
-			openUrl(entry.Url);
+			UrlSelected?.Invoke(this, entry.Url);
 		}
 		finally
 		{
@@ -68,7 +68,7 @@ public sealed partial class HistoryPage : InfoPage
 		if (sender is Button { CommandParameter: HistoryEntry entry })
 		{
 			historyService.RemoveHistoryEntry(entry.Url);
-			entries = entries.Where(item => item.Url != entry.Url).ToList();
+			entries = [.. entries.Where(item => item.Url != entry.Url)];
 			RefreshEntries();
 		}
 	}

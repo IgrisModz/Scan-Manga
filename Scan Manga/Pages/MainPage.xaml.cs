@@ -1,13 +1,14 @@
 ﻿using MauiFullScreen;
 using Plugin.DeviceCharging;
 using Scan_Manga.Controls;
+using Scan_Manga.Services;
 using Scan_Manga.ViewModels;
 
 namespace Scan_Manga.Pages;
 
 public partial class MainPage : PageBase, IDisposable
 {
-    readonly IChargingService chargingService;
+    readonly IScreenAwakeService screenAwakeService;
     readonly MainViewModel viewModel;
     bool isFirstAppearance = true;
     bool isNavigating;
@@ -16,29 +17,30 @@ public partial class MainPage : PageBase, IDisposable
 
     public MainPage(IChargingService chargingService, MainViewModel viewModel)
     {
-        this.chargingService = chargingService ?? throw new ArgumentNullException(nameof(chargingService));
+        this.screenAwakeService = screenAwakeService ?? throw new ArgumentNullException(nameof(screenAwakeService));
         this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
 
         InitializeComponent();
         ConfigureWebViewContainer();
 
-        this.chargingService.ChargingStateChanged += OnChargingChanged;
-        MainWebView.Navigated += OnWebViewNavigated;
-        MainWebView.HttpErrorOccurred += OnHttpErrorOccurred;
-        Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
-        this.viewModel.RefreshRequested += OnRefreshRequested;
+        webViewNavigationController = new WebViewNavigationController(
+            MainWebView,
+            this.viewModel,
+            OnNavigationCommitted,
+            loggerFactory.CreateLogger<WebViewNavigationController>());
 
         BindingContext = this.viewModel;
     }
 
     partial void ConfigureWebViewContainer();
 
-    #region Lifecycle
+    #region Life cycle
 
     protected override void OnAppearing()
     {
         base.OnAppearing();
         isNavigating = false;
+        webViewNavigationController.Activate();
         var returning = !isFirstAppearance;
 
         if (isFirstAppearance)
@@ -50,9 +52,9 @@ public partial class MainPage : PageBase, IDisposable
 
         if (returning)
         {
-            _ = InjectScriptWithVisitedLinksAsync();
+            _ = webViewNavigationController.InjectVisitedLinksAsync();
         }
-        UpdateKeepScreenOn(viewModel.CurrentUrl);
+        screenAwakeService.Activate(viewModel.CurrentUrl);
 
         if (viewModel.CurrentUrl is not null && Window is { } window)
         {
@@ -112,8 +114,9 @@ public partial class MainPage : PageBase, IDisposable
     protected override void OnDisappearing()
     {
         isNavigating = true;
+        webViewNavigationController.Deactivate();
         fullScreenCts?.Cancel();
-        DeviceDisplay.KeepScreenOn = false;
+        screenAwakeService.Deactivate();
 
         base.OnDisappearing();
     }
@@ -170,102 +173,18 @@ public partial class MainPage : PageBase, IDisposable
 
 	#region WebView
 
-	void OnHttpErrorOccurred(object? sender, WebViewErrorEventArgs e)
-	{
-		viewModel.SetHttpError(e.Title, e.Message);
-	}
-
-	void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e)
-	{
-		if (e.NetworkAccess == NetworkAccess.Internet && viewModel.IsOffline)
-		{
-			MainWebView.ReloadPage();
-		}
-	}
-
-	async void OnWebViewNavigated(object? sender, WebNavigatedEventArgs e)
-	{
-		viewModel.IsRefreshing = false;
-
-		try
-		{
-			if (isNavigating)
-			{
-				return;
-			}
-
-			if (MainWebView.HasError)
-			{
-				viewModel.IsOffline = true;
-				return;
-			}
-
-			if (string.IsNullOrEmpty(e.Url))
-			{
-				return;
-			}
-
-			viewModel.IsOffline = false;
-
-			if (!isNavigating)
+	void OnNavigationCommitted(string url)
 			{
 				fullScreenCts?.Cancel();
-				var enableFullScreen = viewModel.ShouldEnableFullScreen(e.Url);
+		var enableFullScreen = viewModel.ShouldEnableFullScreen(url);
 				Window?.SetFullScreen(enableFullScreen);
 				ApplySafeArea(enableFullScreen);
-				UpdateKeepScreenOn(e.Url);
-			}
-
-			var script = await viewModel.RecordNavigationAsync(e.Url).ConfigureAwait(true);
-			await MainWebView.EvaluateJavaScriptAsync(script).ConfigureAwait(true);
-		}
-		catch (Exception ex)
-		{
-			System.Diagnostics.Debug.WriteLine($"WebView navigation error: {ex}");
-		}
-	}
-
-	#endregion
-
-	#region JavaScript Injection
-
-	async Task InjectScriptWithVisitedLinksAsync()
-	{
-		if (viewModel.CurrentUrl is null)
-		{
-			return;
-		}
-
-		try
-		{
-			var script = await viewModel.CreatePageScriptAsync().ConfigureAwait(true);
-			await MainWebView.EvaluateJavaScriptAsync(script).ConfigureAwait(true);
-		}
-		catch (Exception ex)
-		{
-			System.Diagnostics.Debug.WriteLine($"JS Injection Error: {ex.Message}");
-		}
+		screenAwakeService.UpdateUrl(url);
 	}
 
 	#endregion
 
     #region Helpers
-
-    void OnChargingChanged(object? _, bool isCharging)
-    {
-        MainThread.BeginInvokeOnMainThread(() =>
-        {
-            if (!isNavigating && !disposed)
-            {
-                UpdateKeepScreenOn(viewModel.CurrentUrl);
-            }
-        });
-    }
-
-    void UpdateKeepScreenOn(string? url)
-    {
-        DeviceDisplay.KeepScreenOn = viewModel.ShouldKeepScreenOn(url, chargingService.IsCharging);
-    }
 
     void ApplyUserTheme() => Application.Current!.UserAppTheme = viewModel.AppTheme;
 
@@ -278,9 +197,7 @@ public partial class MainPage : PageBase, IDisposable
 
     #region UI Events
 
-    void OnRefresh(object? sender, EventArgs e) => MainWebView.ReloadPage();
-
-    void OnRefreshRequested(object? sender, EventArgs e) => MainWebView.ReloadPage();
+    void OnRefresh(object? sender, EventArgs e) => webViewNavigationController.Reload();
 
     protected override bool OnBackButtonPressed()
     {
@@ -304,12 +221,8 @@ public partial class MainPage : PageBase, IDisposable
         {
             if (disposing)
             {
-                chargingService.ChargingStateChanged -= OnChargingChanged;
-                viewModel.RefreshRequested -= OnRefreshRequested;
-                MainWebView.Navigated -= OnWebViewNavigated;
-                MainWebView.HttpErrorOccurred -= OnHttpErrorOccurred;
-                Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged;
-
+                webViewNavigationController.Dispose();
+                screenAwakeService.Deactivate();
                 fullScreenCts?.Cancel();
             }
 

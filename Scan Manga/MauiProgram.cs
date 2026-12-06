@@ -49,11 +49,15 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISettingsService, SettingsService>();
         builder.Services.AddSingleton<IHistoryService, HistoryService>();
         builder.Services.AddSingleton<IReadingSessionService, ReadingSessionService>();
+        builder.Services.AddSingleton<IScreenAwakeService, ScreenAwakeService>();
+        var diagnosticLogProvider = new LocalFileLoggerProvider();
+        builder.Services.AddSingleton<IDiagnosticLogService>(diagnosticLogProvider);
 
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
 
         builder.Services.AddTransient<AboutPage>();
+        builder.Services.AddTransient<HistoryPage>();
         builder.Services.AddTransient<DonatePage>();
         builder.Services.AddTransient<LegalNoticesPage>();
         builder.Services.AddTransient<PrivacyPolicyPage>();
