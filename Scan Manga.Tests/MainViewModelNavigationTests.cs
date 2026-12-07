@@ -82,8 +82,43 @@ public sealed class MainViewModelNavigationTests
 		Assert.AreEqual(1, homeRequests);
 	}
 
-	static MainViewModel CreateViewModel(StubNavigationService navigation) =>
-		new(new StubReadingSessionService(), new SettingsService(), navigation);
+	[TestMethod]
+	public async Task PageActionCommands_AreEnabledOnlyForHttpUrlsAndDelegateToService()
+	{
+		var actions = new StubPageActionService();
+		var viewModel = CreateViewModel(new StubNavigationService(), actions);
+
+		Assert.IsFalse(viewModel.ShareCurrentPageCommand.CanExecute(null));
+		Assert.IsFalse(viewModel.CopyCurrentUrlCommand.CanExecute(null));
+		Assert.IsFalse(viewModel.OpenCurrentUrlInBrowserCommand.CanExecute(null));
+
+		viewModel.CurrentUrl = "about:blank";
+		Assert.IsFalse(viewModel.ShareCurrentPageCommand.CanExecute(null));
+
+		viewModel.CurrentUrl = "https://example.test/chapter";
+		Assert.IsTrue(viewModel.ShareCurrentPageCommand.CanExecute(null));
+		Assert.IsTrue(viewModel.CopyCurrentUrlCommand.CanExecute(null));
+		Assert.IsTrue(viewModel.OpenCurrentUrlInBrowserCommand.CanExecute(null));
+
+		await viewModel.ShareCurrentPageCommand.ExecuteAsync(null);
+		await viewModel.CopyCurrentUrlCommand.ExecuteAsync(null);
+		await viewModel.OpenCurrentUrlInBrowserCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(
+			new[] { "share:https://example.test/chapter", "copy:https://example.test/chapter", "open:https://example.test/chapter" },
+			actions.Calls);
+	}
+
+	static MainViewModel CreateViewModel(StubNavigationService navigation, IPageActionService? actions = null) =>
+		new(new StubReadingSessionService(), new SettingsService(), navigation, actions ?? new StubPageActionService());
+
+	sealed class StubPageActionService : IPageActionService
+	{
+		public List<string> Calls { get; } = [];
+		public Task ShareAsync(string url) { Calls.Add("share:" + url); return Task.CompletedTask; }
+		public Task CopyAddressAsync(string url) { Calls.Add("copy:" + url); return Task.CompletedTask; }
+		public Task OpenInBrowserAsync(string url) { Calls.Add("open:" + url); return Task.CompletedTask; }
+	}
 
 	sealed class StubNavigationService : IModalNavigationService
 	{
