@@ -7,38 +7,36 @@
                    x:DataType="pages:LegalNoticesPage"
                    Title="Mentions légales">
     
-    <VerticalStackLayout Spacing="10">
-        
-        <Label FontSize="24"
-               Style="{StaticResource Headline}"
-               Text="Mentions légales" />
+    <VerticalStackLayout Spacing="12">
+        <Label FontSize="24" Style="{StaticResource Headline}" Text="Mentions légales" />
+        <BoxView HeightRequest="3" WidthRequest="44" HorizontalOptions="Start" Color="{AppThemeBinding Light={StaticResource PrimaryDark}, Dark={StaticResource Primary}}" Margin="0,0,0,4" />
 
-        <Label Style="{StaticResource SubHeadline}" Text="Éditeur de l’application" />
-        <Label>
-            <Label.FormattedText>
-                <FormattedString>
-                    <Span Text="Nom : " />
-                    <Span FontAttributes="Bold" Text="IgrisModz" />
-                    <Span Text=" (développeur indépendant). Application open-source distribuée gratuitement." />
-                </FormattedString>
-            </Label.FormattedText>
-        </Label>
-
-        <Label Style="{StaticResource SubHeadline}" Text="Contact" />
-        <Label Text="Adresse e-mail : igrisprod.contact@proton.me" />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Hébergement" />
-        <Label Text="L'application est installée localement sur l’appareil de l’utilisateur et ne possède aucun serveur propre." />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Collecte de données" />
-        <Label Text="L’application conserve les données de navigation localement. Les sites et services contactés, notamment GitHub pour la liste de blocage des liens publicitaires, peuvent recevoir l’adresse IP de l’appareil." />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Liste de blocage" />
-        <Label Text="StevenBlack/hosts, Copyright © 2026 Steven Black, licence MIT. La licence complète est incluse dans l’application (stevenblack-hosts-license.txt) et disponible sur github.com/StevenBlack/hosts." />
-
-        <Label Style="{StaticResource SubHeadline}" Text="WebView et site externe" />
-        <Label Text="L’application affiche un site tiers via WebView. Le contenu de ce site reste sous la responsabilité de son éditeur." />
-
+        <controls:InfoSection Title="Éditeur de l’application">
+            <Label>
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span Text="Nom : " />
+                        <Span FontAttributes="Bold" Text="IgrisModz" />
+                        <Span Text=" (développeur indépendant). Application open-source distribuée gratuitement." />
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+        </controls:InfoSection>
+        <controls:InfoSection Title="Contact">
+            <Label Text="Adresse e-mail : igrisprod.contact@proton.me" />
+        </controls:InfoSection>
+        <controls:InfoSection Title="Hébergement">
+            <Label Text="L'application est installée localement sur l’appareil de l’utilisateur et ne possède aucun serveur propre." />
+        </controls:InfoSection>
+        <controls:InfoSection Title="Collecte de données">
+            <Label Text="L’application conserve les données de navigation localement. Les sites et services contactés, notamment GitHub pour la liste de blocage des liens publicitaires, peuvent recevoir l’adresse IP de l’appareil." />
+        </controls:InfoSection>
+        <controls:InfoSection Title="Liste de blocage">
+            <Label Text="StevenBlack/hosts, Copyright © 2026 Steven Black, licence MIT. La licence complète est incluse dans l’application (stevenblack-hosts-license.txt) et disponible sur github.com/StevenBlack/hosts." />
+        </controls:InfoSection>
+        <controls:InfoSection Title="WebView et site externe">
+            <Label Text="L’application affiche un site tiers via WebView. Le contenu de ce site reste sous la responsabilité de son éditeur." />
+        </controls:InfoSection>
     </VerticalStackLayout>
     
 </controls:InfoPage>

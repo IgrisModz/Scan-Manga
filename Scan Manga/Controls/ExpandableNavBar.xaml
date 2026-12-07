@@ -66,15 +66,14 @@
 
             <Grid>
                 <ScrollView x:Name="ExtraOptionsContainer"
-                            Margin="10,0"
                             VerticalOptions="Start"
                             IsVisible="False"
                             Opacity="0">
-                    <VerticalStackLayout x:Name="ExtraOptionsContent" Padding="0,5" Spacing="10"
+                    <VerticalStackLayout x:Name="ExtraOptionsContent" Padding="0,3" Spacing="6"
                                          BindableLayout.ItemsSource="{Binding ExtraGroups, Source={x:Reference Root}}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="controls:NavigationGroup">
-                                <VerticalStackLayout Spacing="10">
+                                <VerticalStackLayout Spacing="4">
                                     <Label Text="{Binding Title}" FontSize="10" FontAttributes="Bold"
                                            HorizontalOptions="Center" Opacity="0.6">
                                         <Label.Triggers>
@@ -83,11 +82,13 @@
                                             </DataTrigger>
                                         </Label.Triggers>
                                     </Label>
-                                    <FlexLayout Direction="Row" Wrap="Wrap" JustifyContent="SpaceEvenly"
+                                    <FlexLayout Direction="Row" Wrap="Wrap" JustifyContent="Center"
                                                 BindableLayout.ItemsSource="{Binding Items}">
                                         <BindableLayout.ItemTemplate>
                                             <DataTemplate x:DataType="controls:NavigationItem">
-                                                <controls:IconButton Style="{StaticResource NavigationButtonStyle}" WidthRequest="80" Icon="{Binding Icon}" Text="{Binding Text}"
+                                                <controls:IconButton Style="{StaticResource NavigationButtonStyle}"
+                                                                     WidthRequest="{Binding PrimaryItemWidth, Source={x:Reference Root}, x:DataType=controls:ExpandableNavBar}"
+                                                                     FlexLayout.Shrink="0" Icon="{Binding Icon}" Text="{Binding Text}"
                                                                      IsVisible="{Binding IsVisible}" IsEnabled="{Binding CanExecute}"
                                                                      RotateIconOnClick="{Binding RotateIconOnClick}"
                                                                      behaviors:CursorBehavior.Cursor="Hand" Clicked="OnNavigationItemClicked" />
@@ -131,7 +132,9 @@
                                            BindableLayout.ItemsSource="{Binding PrimaryItems, Source={x:Reference Root}}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="controls:NavigationItem">
-                                <controls:IconButton Style="{StaticResource NavigationButtonStyle}" WidthRequest="90" Icon="{Binding Icon}" Text="{Binding Text}"
+                                <controls:IconButton Style="{StaticResource NavigationButtonStyle}"
+                                                     WidthRequest="{Binding PrimaryItemWidth, Source={x:Reference Root}, x:DataType=controls:ExpandableNavBar}"
+                                                     Icon="{Binding Icon}" Text="{Binding Text}"
                                                      IsVisible="{Binding IsVisible}" IsEnabled="{Binding CanExecute}"
                                                      RotateIconOnClick="{Binding RotateIconOnClick}"
                                                      behaviors:CursorBehavior.Cursor="Hand" Clicked="OnNavigationItemClicked" />

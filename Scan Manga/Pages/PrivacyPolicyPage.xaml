@@ -7,25 +7,25 @@
                    x:DataType="pages:PrivacyPolicyPage"
                    Title="Confidentialité">
     
-    <VerticalStackLayout Spacing="10">
+    <VerticalStackLayout Spacing="12">
+        <Label FontSize="24" Style="{StaticResource Headline}" Text="Politique de confidentialité" />
+        <BoxView HeightRequest="3" WidthRequest="44" HorizontalOptions="Start" Color="{AppThemeBinding Light={StaticResource PrimaryDark}, Dark={StaticResource Primary}}" Margin="0,0,0,4" />
 
-        <Label FontSize="24"
-               Style="{StaticResource Headline}"
-               Text="Politique de confidentialité" />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Collecte de données" />
-        <Label Text="L’application conserve localement les données de navigation décrites ci-dessous." />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Historique local" />
-        <Label Text="L’application peut enregistrer sur l’appareil les liens visités et leur date de visite pour afficher l’historique et marquer les liens déjà consultés. Vous pouvez désactiver l’enregistrement, supprimer des liens ou choisir une durée de conservation. Les anciens liens sans date ne sont pas supprimés automatiquement." />
-        <Label Text="La dernière page visitée est enregistrée séparément pour permettre la reprise de lecture. Elle peut être oubliée dans les paramètres." />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Publicités" />
-        <Label Text="L'application peut masquer des éléments du site affiché via du JavaScript local. Pour filtrer les liens externes, elle télécharge depuis GitHub la liste publique StevenBlack/hosts et conserve une copie sur l'appareil. Les liens consultés ne sont pas transmis à GitHub. Comme pour toute connexion Internet, GitHub reçoit l'adresse IP de l'appareil." />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Partage des données" />
-        <Label Text="Les sites consultés et les services contactés peuvent recevoir les données nécessaires aux connexions réseau, notamment l'adresse IP." />
-
+        <controls:InfoSection Title="Collecte de données">
+            <Label Text="L’application conserve localement les données de navigation décrites ci-dessous." />
+        </controls:InfoSection>
+        <controls:InfoSection Title="Historique local">
+            <VerticalStackLayout Spacing="8">
+                <Label Text="L’application peut enregistrer sur l’appareil les liens visités et leur date de visite pour afficher l’historique et marquer les liens déjà consultés. Vous pouvez désactiver l’enregistrement, supprimer des liens ou choisir une durée de conservation. Les anciens liens sans date ne sont pas supprimés automatiquement." />
+                <Label Text="La dernière page visitée est enregistrée séparément pour permettre la reprise de lecture. Elle peut être oubliée dans les paramètres." />
+            </VerticalStackLayout>
+        </controls:InfoSection>
+        <controls:InfoSection Title="Publicités">
+            <Label Text="L'application peut masquer des éléments du site affiché via du JavaScript local. Pour filtrer les liens externes, elle télécharge depuis GitHub la liste publique StevenBlack/hosts et conserve une copie sur l'appareil. Les liens consultés ne sont pas transmis à GitHub. Comme pour toute connexion Internet, GitHub reçoit l'adresse IP de l'appareil." />
+        </controls:InfoSection>
+        <controls:InfoSection Title="Partage des données">
+            <Label Text="Les sites consultés et les services contactés peuvent recevoir les données nécessaires aux connexions réseau, notamment l'adresse IP." />
+        </controls:InfoSection>
     </VerticalStackLayout>
     
 </controls:InfoPage>

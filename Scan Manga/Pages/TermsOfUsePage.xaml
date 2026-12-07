@@ -7,21 +7,19 @@
                    x:DataType="pages:TermsOfUsePage"
                    Title="Conditions d’utilisation">
     
-    <VerticalStackLayout Spacing="10">
+    <VerticalStackLayout Spacing="12">
+        <Label FontSize="24" Style="{StaticResource Headline}" Text="Conditions générales d’utilisation" />
+        <BoxView HeightRequest="3" WidthRequest="44" HorizontalOptions="Start" Color="{AppThemeBinding Light={StaticResource PrimaryDark}, Dark={StaticResource Primary}}" Margin="0,0,0,4" />
 
-        <Label FontSize="24"
-               Style="{StaticResource Headline}"
-               Text="Conditions générales d’utilisation" />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Utilisation de l’application" />
-        <Label Text="L'application affiche uniquement un site externe dans un WebView." />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Responsabilité" />
-        <Label Text="Le développeur n’est pas responsable du contenu du site externe ni de ses changements." />
-
-        <Label Style="{StaticResource SubHeadline}" Text="Modifications" />
-        <Label Text="L'auteur peut modifier l'application à tout moment sans préavis." />
-
+        <controls:InfoSection Title="Utilisation de l’application">
+            <Label Text="L'application affiche uniquement un site externe dans un WebView." />
+        </controls:InfoSection>
+        <controls:InfoSection Title="Responsabilité">
+            <Label Text="Le développeur n’est pas responsable du contenu du site externe ni de ses changements." />
+        </controls:InfoSection>
+        <controls:InfoSection Title="Modifications">
+            <Label Text="L'auteur peut modifier l'application à tout moment sans préavis." />
+        </controls:InfoSection>
     </VerticalStackLayout>
     
 </controls:InfoPage>

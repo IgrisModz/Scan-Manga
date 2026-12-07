@@ -9,11 +9,12 @@
                    Title="À propos"
                    x:DataType="local:AboutPage">
     
-    <VerticalStackLayout Spacing="10">
-        
+    <VerticalStackLayout Spacing="12">
+
         <Label FontSize="24"
                Style="{StaticResource Headline}"
                Text="À propos" />
+        <BoxView HeightRequest="3" WidthRequest="44" HorizontalOptions="Start" Color="{AppThemeBinding Light={StaticResource PrimaryDark}, Dark={StaticResource Primary}}" Margin="0,0,0,4" />
         
         <Label>
             <Label.FormattedText>
@@ -25,11 +26,7 @@
             </Label.FormattedText>
         </Label>
         
-        <Label FontAttributes="Bold"
-               FontSize="18"
-               Style="{StaticResource SubHeadline}"
-               Text="Code source" />
-        
+        <controls:InfoSection Title="Code source">
         <VerticalStackLayout Spacing="8">
             
             <Label Text="Le code source est disponible sur" />
@@ -37,7 +34,7 @@
             <Label HorizontalOptions="Start" behaviors:CursorBehavior.Cursor="Hand">
                 <Label.FormattedText>
                     <FormattedString>
-                        <Span Text="{mi:FontAwesomeBrands Icon=Github, Size=28, Color={StaticResource PrimaryDark}}">
+                        <Span Text="{mi:FontAwesomeBrands Icon=Github, Size=28, Color={AppThemeBinding Light=#175F9F, Dark=#A9D5FF}}">
                             <Span.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding TapCommand}" CommandParameter="https://github.com/IgrisModz" />
                             </Span.GestureRecognizers>
@@ -45,7 +42,7 @@
                         <Span FontAttributes="Bold"
                               FontSize="20"
                               Text=" GitHub"
-                              TextColor="{StaticResource PrimaryDark}"
+                              TextColor="{AppThemeBinding Light=#175F9F, Dark=#A9D5FF}"
                               TextDecorations="None">
                             <Span.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding TapCommand}" CommandParameter="https://github.com/IgrisModz" />
@@ -56,7 +53,8 @@
             </Label>
             
         </VerticalStackLayout>
-        
+        </controls:InfoSection>
+
     </VerticalStackLayout>
     
 </controls:InfoPage>
