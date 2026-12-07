@@ -9,9 +9,11 @@ public partial class MainViewModel : ObservableObject
 	readonly IReadingSessionService readingSessionService;
 	readonly ISettingsService settingsService;
 	readonly IModalNavigationService navigationService;
+	readonly IPageActionService pageActionService;
 
-	public MainViewModel(IReadingSessionService readingSessionService, ISettingsService settingsService, IModalNavigationService navigationService)
+	public MainViewModel(IReadingSessionService readingSessionService, ISettingsService settingsService, IModalNavigationService navigationService, IPageActionService pageActionService)
 	{
+		this.pageActionService = pageActionService;
 		this.readingSessionService = readingSessionService;
 		this.settingsService = settingsService;
 		this.navigationService = navigationService;
@@ -22,7 +24,11 @@ public partial class MainViewModel : ObservableObject
 	[ObservableProperty] public partial bool IsOffline { get; set; }
 	[ObservableProperty] public partial string ErrorTitle { get; set; } = string.Empty;
 	[ObservableProperty] public partial string ErrorMessage { get; set; } = "⚠️ Impossible de charger la page.\r\nVérifiez votre connexion Internet.";
-	[ObservableProperty] public partial string? CurrentUrl { get; set; }
+	[ObservableProperty]
+	[NotifyCanExecuteChangedFor(nameof(ShareCurrentPageCommand))]
+	[NotifyCanExecuteChangedFor(nameof(CopyCurrentUrlCommand))]
+	[NotifyCanExecuteChangedFor(nameof(OpenCurrentUrlInBrowserCommand))]
+	public partial string? CurrentUrl { get; set; }
 	[ObservableProperty]
 	[NotifyCanExecuteChangedFor(nameof(GoBackCommand))]
 	public partial bool CanGoBack { get; set; }
@@ -84,6 +90,19 @@ public partial class MainViewModel : ObservableObject
 
 	[RelayCommand]
 	Task NavigateAsync(ModalDestination destination) => navigationService.NavigateAsync(destination);
+
+	bool HasShareableUrl() =>
+		Uri.TryCreate(CurrentUrl, UriKind.Absolute, out var uri) &&
+		(uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+
+	[RelayCommand(CanExecute = nameof(HasShareableUrl))]
+	Task ShareCurrentPageAsync() => pageActionService.ShareAsync(CurrentUrl!);
+
+	[RelayCommand(CanExecute = nameof(HasShareableUrl))]
+	Task CopyCurrentUrlAsync() => pageActionService.CopyAddressAsync(CurrentUrl!);
+
+	[RelayCommand(CanExecute = nameof(HasShareableUrl))]
+	Task OpenCurrentUrlInBrowserAsync() => pageActionService.OpenInBrowserAsync(CurrentUrl!);
 
 	void OnHistoryUrlSelected(object? sender, string url) => UrlRequested?.Invoke(this, url);
 }

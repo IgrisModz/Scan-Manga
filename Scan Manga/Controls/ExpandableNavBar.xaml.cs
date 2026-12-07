@@ -14,6 +14,8 @@ public partial class ExpandableNavBar : Grid, IDisposable
 	const double maxHeight = 110;
 	const double extraOptionsOffset = 8;
 	const double extraOptionsSpacing = 8;
+	const int primaryItemsPerScreen = 4;
+	const double maxPrimaryItemWidth = 90;
 
 	const uint heightAnimationDuration = 300;
 	const uint widthAnimationDuration = 200;
@@ -28,6 +30,9 @@ public partial class ExpandableNavBar : Grid, IDisposable
 
 	CancellationTokenSource? animationCancellation;
 	TapGestureRecognizer? expandButtonGesture;
+	double primaryItemWidth = maxPrimaryItemWidth;
+
+	public double PrimaryItemWidth => primaryItemWidth;
 
 	public ObservableCollection<NavigationItem> PrimaryItems { get; } = [];
 
@@ -44,8 +49,11 @@ public partial class ExpandableNavBar : Grid, IDisposable
 
 		ExpandBtn.GestureRecognizers.Add(expandButtonGesture);
 		SizeChanged += OnSizeChanged;
+		NavBarContent.SizeChanged += OnPrimaryContentSizeChanged;
 		ExtraOptionsContent.SizeChanged += OnExtraContentSizeChanged;
+		PrimaryItems.CollectionChanged += OnPrimaryItemsChanged;
 		ExtraGroups.CollectionChanged += OnExtraGroupsChanged;
+		UpdatePrimaryScrollOrientation();
 		SafeAreaEdges = SafeAreaEdges.None;
 	}
 
@@ -126,6 +134,30 @@ public partial class ExpandableNavBar : Grid, IDisposable
 		}
 	}
 
+	void OnPrimaryContentSizeChanged(object? sender, EventArgs e)
+	{
+		if (NavBarContent.Width > 0)
+		{
+			UpdatePrimaryItemWidth(NavBarContent.Width);
+		}
+	}
+
+	void OnPrimaryItemsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) =>
+		UpdatePrimaryScrollOrientation();
+
+	void UpdatePrimaryScrollOrientation() =>
+		NavBarContent.Orientation = PrimaryItems.Count <= primaryItemsPerScreen ? ScrollOrientation.Neither : ScrollOrientation.Horizontal;
+
+	void UpdatePrimaryItemWidth(double availableWidth)
+	{
+		var width = Math.Min(maxPrimaryItemWidth, Math.Floor(Math.Max(0, availableWidth - 2) / primaryItemsPerScreen));
+		if (primaryItemWidth != width)
+		{
+			primaryItemWidth = width;
+			OnPropertyChanged(nameof(PrimaryItemWidth));
+		}
+	}
+
 	void OnExtraGroupsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
 	{
 		if (navBarExpanded && !isTransitioning)
@@ -145,7 +177,7 @@ public partial class ExpandableNavBar : Grid, IDisposable
 
 	double GetExpandedHeight(double width)
 	{
-		var contentWidth = Math.Max(0, width - NavBar.Padding.HorizontalThickness - ExtraOptionsContainer.Margin.HorizontalThickness);
+		var contentWidth = Math.Max(0, width - NavBar.Padding.HorizontalThickness);
 		var contentHeight = ExtraOptionsContent.Measure(contentWidth, double.PositiveInfinity).Height;
 		var screenHeight = Height > 0
 			? Height
@@ -165,6 +197,7 @@ public partial class ExpandableNavBar : Grid, IDisposable
 	async Task OpenNavBarAsync(CancellationToken cancellationToken)
 	{
 		var maxWidth = GetExpandedWidth();
+		UpdatePrimaryItemWidth(maxWidth - NavBar.Padding.HorizontalThickness);
 
 		ClickOutsideOverlay.IsVisible = true;
 		ExpandBtn.Rotation = 0;
@@ -338,7 +371,9 @@ public partial class ExpandableNavBar : Grid, IDisposable
 		{
 			animationCancellation?.Cancel();
 			SizeChanged -= OnSizeChanged;
+			NavBarContent.SizeChanged -= OnPrimaryContentSizeChanged;
 			ExtraOptionsContent.SizeChanged -= OnExtraContentSizeChanged;
+			PrimaryItems.CollectionChanged -= OnPrimaryItemsChanged;
 			ExtraGroups.CollectionChanged -= OnExtraGroupsChanged;
 
 			// Remove gesture recognizers created manually.
