@@ -59,8 +59,8 @@ public static class WebErrorHelper
                 "La page redirige indéfiniment. Impossible de l'afficher."
             ),
             ClientError.Timeout => new(
-                "Adresse invalide (-8)",
-                "L'adresse de la page est incorrecte ou mal formée."
+                "Délai dépassé (-8)",
+                "Le serveur met trop de temps à répondre. Vérifiez votre connexion ou réessayez plus tard."
             ),
             ClientError.Io => new(
                 "Erreur réseau (-7)",

@@ -126,6 +126,17 @@ sealed partial class WebViewNavigationController : IDisposable
 				return;
 			}
 
+			if (e.Result != WebNavigationResult.Success)
+			{
+				if (e.Result != WebNavigationResult.Cancel)
+				{
+					viewModel.SetHttpError(
+						"Impossible de charger la page",
+						"Vérifiez votre connexion ou réessayez plus tard si le site est indisponible.");
+				}
+				return;
+			}
+
 			if (string.IsNullOrEmpty(e.Url))
 			{
 				return;
