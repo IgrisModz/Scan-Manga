@@ -11,24 +11,30 @@ public partial class MainPage : PageBase, IDisposable
     readonly IScreenAwakeService screenAwakeService;
     readonly MainViewModel viewModel;
     readonly ILogger<MainPage> logger;
+    readonly ModalNavigationService navigationService;
     readonly WebViewNavigationController webViewNavigationController;
     bool isFirstAppearance = true;
     bool isNavigating;
     CancellationTokenSource? fullScreenCts;
     bool disposed;
 
+    public MainViewModel ViewModel => viewModel;
+
     public MainPage(
         IScreenAwakeService screenAwakeService,
         MainViewModel viewModel,
+        ModalNavigationService navigationService,
         ILogger<MainPage> logger,
         ILoggerFactory loggerFactory)
     {
         this.screenAwakeService = screenAwakeService ?? throw new ArgumentNullException(nameof(screenAwakeService));
         this.viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        this.navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
         this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
         ArgumentNullException.ThrowIfNull(loggerFactory);
 
         InitializeComponent();
+        this.navigationService.Attach(this);
         ConfigureWebViewContainer();
 
         webViewNavigationController = new WebViewNavigationController(
@@ -205,7 +211,9 @@ public partial class MainPage : PageBase, IDisposable
 
     #region UI Events
 
-    void OnRefresh(object? sender, EventArgs e) => webViewNavigationController.Reload();
+    void OnRefresh(object? sender, EventArgs e) => RefreshWebView();
+
+    void RefreshWebView() => webViewNavigationController.Reload();
 
     protected override bool OnBackButtonPressed()
     {
@@ -217,11 +225,7 @@ public partial class MainPage : PageBase, IDisposable
         return base.OnBackButtonPressed();
     }
 
-    void OnHomeClicked(object? sender, EventArgs e) => MainWebView.Source = CustomWebView.DefaultUrl;
-
-	void OnHistoryUrlSelected(object? _, string url) => MainWebView.Source = url;
-
-    #endregion
+	#endregion
 
     protected virtual void Dispose(bool disposing)
     {
@@ -230,6 +234,7 @@ public partial class MainPage : PageBase, IDisposable
             if (disposing)
             {
                 webViewNavigationController.Dispose();
+                navigationService.Detach(this);
                 screenAwakeService.Deactivate();
                 fullScreenCts?.Cancel();
             }

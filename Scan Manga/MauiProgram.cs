@@ -48,6 +48,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<IHistoryService, HistoryService>();
         builder.Services.AddSingleton<IReadingSessionService, ReadingSessionService>();
         builder.Services.AddSingleton<IScreenAwakeService, ScreenAwakeService>();
+        builder.Services.AddSingleton<ModalNavigationService>();
+        builder.Services.AddSingleton<IModalNavigationService>(services => services.GetRequiredService<ModalNavigationService>());
         var diagnosticLogProvider = new LocalFileLoggerProvider();
         builder.Services.AddSingleton<IDiagnosticLogService>(diagnosticLogProvider);
 

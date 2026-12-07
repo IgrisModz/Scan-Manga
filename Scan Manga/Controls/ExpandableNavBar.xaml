@@ -7,7 +7,18 @@
       xmlns:mi="http://www.igrismodz.com/dotnet/2026/maui/icons"
       InputTransparent="True"
       CascadeInputTransparent="False"
+      x:Name="Root"
       x:DataType="controls:ExpandableNavBar">
+
+    <Grid.Resources>
+        <Style x:Key="NavigationButtonStyle" TargetType="controls:IconButton">
+            <Style.Triggers>
+                <Trigger TargetType="controls:IconButton" Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.4" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Grid.Resources>
 
     <!--  Overlay  -->
     <Grid x:Name="ClickOutsideOverlay"
@@ -59,21 +70,33 @@
                             VerticalOptions="Start"
                             IsVisible="False"
                             Opacity="0">
-                    <VerticalStackLayout x:Name="ExtraOptionsContent" Padding="0,5" Spacing="10">
-                        <Label Text="INFORMATIONS"
-                               FontSize="10"
-                               FontAttributes="Bold"
-                               HorizontalOptions="Center"
-                               Opacity="0.6" />
-
-                        <controls:IconButton Icon="History" Text="Historique" behaviors:CursorBehavior.Cursor="Hand" Clicked="OnHistoryClicked" />
-
-                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
-                            <controls:IconButton x:Name="NoticesButton" Grid.Column="0" Icon="Gavel" Text="Légal" behaviors:CursorBehavior.Cursor="Hand" Clicked="OnNoticesClicked" />
-                            <controls:IconButton x:Name="TermsButton" Grid.Column="1" Icon="Description" Text="CGU" behaviors:CursorBehavior.Cursor="Hand" Clicked="OnTermsClicked" />
-                            <controls:IconButton x:Name="PrivacyButton" Grid.Column="2" Icon="Lock" Text="Privé" behaviors:CursorBehavior.Cursor="Hand" Clicked="OnPrivacyClicked" />
-                            <controls:IconButton x:Name="AboutButton" Grid.Column="3" Icon="HelpCenter" Text="À Propos" behaviors:CursorBehavior.Cursor="Hand" Clicked="OnAboutClicked" />
-                        </Grid>
+                    <VerticalStackLayout x:Name="ExtraOptionsContent" Padding="0,5" Spacing="10"
+                                         BindableLayout.ItemsSource="{Binding ExtraGroups, Source={x:Reference Root}}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="controls:NavigationGroup">
+                                <VerticalStackLayout Spacing="10">
+                                    <Label Text="{Binding Title}" FontSize="10" FontAttributes="Bold"
+                                           HorizontalOptions="Center" Opacity="0.6">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Title}" Value="">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <FlexLayout Direction="Row" Wrap="Wrap" JustifyContent="SpaceEvenly"
+                                                BindableLayout.ItemsSource="{Binding Items}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="controls:NavigationItem">
+                                                <controls:IconButton Style="{StaticResource NavigationButtonStyle}" WidthRequest="80" Icon="{Binding Icon}" Text="{Binding Text}"
+                                                                     IsVisible="{Binding IsVisible}" IsEnabled="{Binding CanExecute}"
+                                                                     RotateIconOnClick="{Binding RotateIconOnClick}"
+                                                                     behaviors:CursorBehavior.Cursor="Hand" Clicked="OnNavigationItemClicked" />
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </FlexLayout>
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
                 </ScrollView>
 
@@ -102,39 +125,20 @@
                 </Grid>
                 
                 <!-- Navigation buttons -->
-                <Grid x:Name="NavBarContent" HeightRequest="72" VerticalOptions="End" ColumnDefinitions="*,*,*,*" IsVisible="False" Opacity="0">
-
-                    <controls:IconButton x:Name="DonateButton"
-                                         Grid.Column="0"
-                                         Icon="Money"
-                                         Text="Soutenir"
-                                         behaviors:CursorBehavior.Cursor="Hand"
-                                         Clicked="OnDonateClicked" />
-                    
-                    <controls:IconButton x:Name="RefreshButton"
-                                         Grid.Column="1"
-                                         Icon="Refresh"
-                                         Text="Actualiser"
-                                         RotateIconOnClick="True"
-                                         behaviors:CursorBehavior.Cursor="Hand"
-                                         Clicked="OnRefreshClicked" />
-                    
-                    <controls:IconButton x:Name="HomeButton"
-                                         Grid.Column="2"
-                                         Icon="Home"
-                                         Text="Accueil"
-                                         behaviors:CursorBehavior.Cursor="Hand"
-                                         Clicked="OnHomeClicked" />
-                    
-                    <controls:IconButton x:Name="SettingsButton"
-                                         Grid.Column="3"
-                                         Icon="Settings"
-                                         Text="Réglages"
-                                         RotateIconOnClick="True"
-                                         behaviors:CursorBehavior.Cursor="Hand"
-                                         Clicked="OnSettingsClicked" />
-                    
-                </Grid>
+                <ScrollView x:Name="NavBarContent" HeightRequest="72" VerticalOptions="End"
+                            Orientation="Horizontal" HorizontalScrollBarVisibility="Never" IsVisible="False" Opacity="0">
+                    <HorizontalStackLayout HorizontalOptions="Center"
+                                           BindableLayout.ItemsSource="{Binding PrimaryItems, Source={x:Reference Root}}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="controls:NavigationItem">
+                                <controls:IconButton Style="{StaticResource NavigationButtonStyle}" WidthRequest="90" Icon="{Binding Icon}" Text="{Binding Text}"
+                                                     IsVisible="{Binding IsVisible}" IsEnabled="{Binding CanExecute}"
+                                                     RotateIconOnClick="{Binding RotateIconOnClick}"
+                                                     behaviors:CursorBehavior.Cursor="Hand" Clicked="OnNavigationItemClicked" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
 
                 <Grid x:Name="ExpandBtnContainer"
                       WidthRequest="40"

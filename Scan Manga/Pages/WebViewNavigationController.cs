@@ -24,10 +24,17 @@ sealed partial class WebViewNavigationController : IDisposable
 		this.onNavigationCommitted = onNavigationCommitted ?? throw new ArgumentNullException(nameof(onNavigationCommitted));
 		this.logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
+		this.webView.Navigating += OnWebViewNavigating;
 		this.webView.Navigated += OnWebViewNavigated;
+		this.webView.PropertyChanged += OnWebViewPropertyChanged;
 		this.webView.HttpErrorOccurred += OnHttpErrorOccurred;
 		Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
 		this.viewModel.RefreshRequested += OnRefreshRequested;
+		this.viewModel.HomeRequested += OnHomeRequested;
+		this.viewModel.GoBackRequested += OnGoBackRequested;
+		this.viewModel.GoForwardRequested += OnGoForwardRequested;
+		this.viewModel.UrlRequested += OnUrlRequested;
+		UpdateNavigationAvailability();
 	}
 
 	public void Activate() => isActive = true;
@@ -68,10 +75,43 @@ sealed partial class WebViewNavigationController : IDisposable
 	}
 
 	void OnRefreshRequested(object? sender, EventArgs e) => Reload();
+	void OnHomeRequested(object? sender, EventArgs e) => webView.Source = CustomWebView.DefaultUrl;
+	void OnGoBackRequested(object? sender, EventArgs e)
+	{
+		if (webView.CanGoBack)
+		{
+			webView.GoBack();
+		}
+	}
+	void OnGoForwardRequested(object? sender, EventArgs e)
+	{
+		if (webView.CanGoForward)
+		{
+			webView.GoForward();
+		}
+	}
+	void OnUrlRequested(object? sender, string url) => webView.Source = url;
+
+	void OnWebViewPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName is nameof(WebView.CanGoBack) or nameof(WebView.CanGoForward))
+		{
+			UpdateNavigationAvailability();
+		}
+	}
+
+	void UpdateNavigationAvailability()
+	{
+		viewModel.CanGoBack = webView.CanGoBack;
+		viewModel.CanGoForward = webView.CanGoForward;
+	}
+
+	void OnWebViewNavigating(object? sender, WebNavigatingEventArgs e) => webView.ClearError();
 
 	async void OnWebViewNavigated(object? sender, WebNavigatedEventArgs e)
 	{
 		viewModel.IsRefreshing = false;
+		UpdateNavigationAvailability();
 
 		try
 		{
@@ -110,10 +150,16 @@ sealed partial class WebViewNavigationController : IDisposable
 			return;
 		}
 
+		webView.Navigating -= OnWebViewNavigating;
 		webView.Navigated -= OnWebViewNavigated;
+		webView.PropertyChanged -= OnWebViewPropertyChanged;
 		webView.HttpErrorOccurred -= OnHttpErrorOccurred;
 		Connectivity.Current.ConnectivityChanged -= OnConnectivityChanged;
 		viewModel.RefreshRequested -= OnRefreshRequested;
+		viewModel.HomeRequested -= OnHomeRequested;
+		viewModel.GoBackRequested -= OnGoBackRequested;
+		viewModel.GoForwardRequested -= OnGoForwardRequested;
+		viewModel.UrlRequested -= OnUrlRequested;
 		disposed = true;
 	}
 }

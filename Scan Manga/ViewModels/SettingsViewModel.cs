@@ -105,7 +105,7 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     async Task ShareDiagnosticLogs()
     {
-        var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+		var page = Application.Current?.Windows.FirstOrDefault()?.Page;
         if (page is null)
         {
             logger.LogWarning("Cannot open the diagnostic log sharing prompt because no page is available.");

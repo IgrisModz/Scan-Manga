@@ -1,9 +1,9 @@
+using System.Collections.ObjectModel;
 using MauiIcons.Core.Extensions;
 using MauiIcons.MaterialSymbols.Rounded;
 using Microsoft.Extensions.Logging;
 using Scan_Manga.Helpers;
 using Scan_Manga.Services;
-using Scan_Manga.Pages;
 
 namespace Scan_Manga.Controls;
 
@@ -29,9 +29,9 @@ public partial class ExpandableNavBar : Grid, IDisposable
 	CancellationTokenSource? animationCancellation;
 	TapGestureRecognizer? expandButtonGesture;
 
-	public event EventHandler? RefreshClicked;
-	public event EventHandler? HomeClicked;
-	public event EventHandler<string>? HistoryUrlSelected;
+	public ObservableCollection<NavigationItem> PrimaryItems { get; } = [];
+
+	public ObservableCollection<NavigationGroup> ExtraGroups { get; } = [];
 
 	public ExpandableNavBar()
 	{
@@ -44,6 +44,8 @@ public partial class ExpandableNavBar : Grid, IDisposable
 
 		ExpandBtn.GestureRecognizers.Add(expandButtonGesture);
 		SizeChanged += OnSizeChanged;
+		ExtraOptionsContent.SizeChanged += OnExtraContentSizeChanged;
+		ExtraGroups.CollectionChanged += OnExtraGroupsChanged;
 		SafeAreaEdges = SafeAreaEdges.None;
 	}
 
@@ -116,6 +118,22 @@ public partial class ExpandableNavBar : Grid, IDisposable
 		}
 	}
 
+	void OnExtraContentSizeChanged(object? sender, EventArgs e)
+	{
+		if (navBarExpanded && isVerticalExpanded && !isTransitioning && !disposedValue)
+		{
+			UpdateExpandedSize();
+		}
+	}
+
+	void OnExtraGroupsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+	{
+		if (navBarExpanded && !isTransitioning)
+		{
+			MoreBtnContainer.IsVisible = isVerticalExpanded || ExtraGroups.Count > 0;
+		}
+	}
+
 	double GetExpandedWidth()
 	{
 		var screenWidth = Width > 0
@@ -160,7 +178,7 @@ public partial class ExpandableNavBar : Grid, IDisposable
 		cancellationToken.ThrowIfCancellationRequested();
 
 		NavBarContent.IsVisible = true;
-		MoreBtnContainer.IsVisible = true;
+		MoreBtnContainer.IsVisible = ExtraGroups.Count > 0;
 		await Task.WhenAll(
 			ExpandBtnContainer.FadeToSafe(0, contentAnimationDuration, cancellationToken: cancellationToken),
 			NavBarContent.FadeToSafe(1, contentAnimationDuration, cancellationToken: cancellationToken),
@@ -253,6 +271,7 @@ public partial class ExpandableNavBar : Grid, IDisposable
 		ExtraOptionsContainer.IsVisible = false;
 		await AnimationHelpers.AnimateHeightAsync(NavBar, NavBar.Height, maxHeight, heightAnimationDuration, cancellationToken).ConfigureAwait(true);
 		isVerticalExpanded = false;
+		MoreBtnContainer.IsVisible = ExtraGroups.Count > 0;
 	}
 
 	#endregion
@@ -285,90 +304,23 @@ public partial class ExpandableNavBar : Grid, IDisposable
 		await CloseNavBarInternalAsync(cancellationToken).ConfigureAwait(true);
 	}
 
-	void OnNoticesClicked(object? sender, EventArgs e)
-		=> SafeFireAndForget(cancellationToken => NavigateToAsync<LegalNoticesPage>(cancellationToken));
-
-	void OnPrivacyClicked(object? sender, EventArgs e)
-		=> SafeFireAndForget(cancellationToken => NavigateToAsync<PrivacyPolicyPage>(cancellationToken));
-
-	void OnTermsClicked(object? sender, EventArgs e)
-		=> SafeFireAndForget(cancellationToken => NavigateToAsync<TermsOfUsePage>(cancellationToken));
-
-	void OnAboutClicked(object? sender, EventArgs e)
-		=> SafeFireAndForget(cancellationToken => NavigateToAsync<AboutPage>(cancellationToken));
-
-	void OnDonateClicked(object? sender, EventArgs e)
-		=> SafeFireAndForget(cancellationToken => NavigateToAsync<DonatePage>(cancellationToken));
-
-	void OnSettingsClicked(object? sender, EventArgs e)
-		=> SafeFireAndForget(cancellationToken => NavigateToAsync<SettingsPage>(cancellationToken));
-
-	void OnHistoryClicked(object? sender, EventArgs e)
-		=> SafeFireAndForget(cancellationToken => ExecuteSafelyAsync(
-			innerToken => ButtonTapAsync(async () =>
-			{
-				var services = Handler?.MauiContext?.Services
-					?? throw new InvalidOperationException("Navigation services are unavailable.");
-				var page = services.GetRequiredService<HistoryPage>();
-				page.UrlSelected += OnHistoryPageUrlSelected;
-#if WINDOWS
-				var window = Window ?? throw new InvalidOperationException("Navigation window is unavailable.");
-				page.PrepareModalOpening(window.Height);
-#endif
-				await Navigation.PushModalAsync(page, true);
-#if WINDOWS
-				await page.AnimateModalOpeningAsync();
-#endif
-			}, innerToken), cancellationToken));
-
-	void OnHistoryPageUrlSelected(object? sender, string url)
-		=> HistoryUrlSelected?.Invoke(this, url);
-
-	void OnRefreshClicked(object? sender, EventArgs e)
-		=> SafeFireAndForget(cancellationToken => RaiseButtonTapEventAsync(RefreshClicked, cancellationToken));
-
-	void OnHomeClicked(object? sender, EventArgs e)
-		=> SafeFireAndForget(cancellationToken => RaiseButtonTapEventAsync(HomeClicked, cancellationToken));
-
-	Task NavigateToAsync<TPage>(CancellationToken cancellationToken) where TPage : InfoPage
+	void OnNavigationItemClicked(object? sender, EventArgs e)
 	{
-		return ExecuteSafelyAsync(
-			innerToken => ButtonTapAsync(async () =>
+		if (sender is not IconButton { BindingContext: NavigationItem item } ||
+			!item.IsEnabled || item.Command is not { } command || !command.CanExecute(item.CommandParameter))
+		{
+			return;
+		}
+
+		SafeFireAndForget(token => ExecuteSafelyAsync(async cancellationToken =>
+		{
+			await CloseNavBarInternalAsync(cancellationToken).ConfigureAwait(true);
+			await Task.Delay(50, cancellationToken).ConfigureAwait(true);
+			if (item.IsEnabled && item.Command is { } currentCommand && currentCommand.CanExecute(item.CommandParameter))
 			{
-				var services = Handler?.MauiContext?.Services
-					?? throw new InvalidOperationException("Navigation services are unavailable.");
-				var page = services.GetRequiredService<TPage>();
-#if WINDOWS
-				var window = Window ?? throw new InvalidOperationException("Navigation window is unavailable.");
-				page.PrepareModalOpening(window.Height);
-#endif
-				await Navigation.PushModalAsync(page, true);
-#if WINDOWS
-				await page.AnimateModalOpeningAsync();
-#endif
-			}, innerToken),
-			cancellationToken);
-	}
-
-	Task RaiseButtonTapEventAsync(EventHandler? eventHandler, CancellationToken cancellationToken)
-	{
-		return ExecuteSafelyAsync(
-			innerToken => ButtonTapAsync(() =>
-			{
-				eventHandler?.Invoke(this, EventArgs.Empty);
-				return Task.CompletedTask;
-			},
-			innerToken),
-			cancellationToken);
-	}
-
-	async Task ButtonTapAsync(Func<Task> action, CancellationToken cancellationToken)
-	{
-		await CloseNavBarInternalAsync(cancellationToken).ConfigureAwait(true);
-
-		await Task.Delay(50, cancellationToken).ConfigureAwait(true);
-
-		await action().ConfigureAwait(true);
+				currentCommand.Execute(item.CommandParameter);
+			}
+		}, token));
 	}
 	
 	#endregion
@@ -386,6 +338,8 @@ public partial class ExpandableNavBar : Grid, IDisposable
 		{
 			animationCancellation?.Cancel();
 			SizeChanged -= OnSizeChanged;
+			ExtraOptionsContent.SizeChanged -= OnExtraContentSizeChanged;
+			ExtraGroups.CollectionChanged -= OnExtraGroupsChanged;
 
 			// Remove gesture recognizers created manually.
 			if (expandButtonGesture is not null)

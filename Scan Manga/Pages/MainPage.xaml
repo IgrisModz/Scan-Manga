@@ -6,8 +6,11 @@
     xmlns:android="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific;assembly=Microsoft.Maui.Controls"
     xmlns:behaviors="clr-namespace:Scan_Manga.Behaviors"
     xmlns:controls="clr-namespace:Scan_Manga.Controls"
+    xmlns:pages="clr-namespace:Scan_Manga.Pages"
+    xmlns:services="clr-namespace:Scan_Manga.Services"
     xmlns:vm="clr-namespace:Scan_Manga.ViewModels"
     xmlns:mi="http://www.igrismodz.com/dotnet/2026/maui/icons"
+    x:Name="RootPage"
     x:DataType="vm:MainViewModel"
     CustomStatusBarColor="{StaticResource Primary}">
 
@@ -65,10 +68,27 @@
                      IsVisible="{Binding IsLoading, Source={x:Reference MainWebView}}"
                      Progress="{Binding Progress, Source={x:Reference MainWebView}}" />
 
-        <controls:ExpandableNavBar x:Name="NavBar"
-                                   RefreshClicked="OnRefresh"
-                                   HomeClicked="OnHomeClicked"
-                                   HistoryUrlSelected="OnHistoryUrlSelected" />
+        <controls:ExpandableNavBar x:Name="NavBar">
+            <controls:ExpandableNavBar.PrimaryItems>
+                <controls:NavigationItem Text="Soutenir" Icon="Money" CommandParameter="{x:Static services:ModalDestination.Donate}" Command="{Binding ViewModel.NavigateCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                <controls:NavigationItem Text="Actualiser" Icon="Refresh" RotateIconOnClick="True" Command="{Binding ViewModel.RefreshCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                <controls:NavigationItem Text="Accueil" Icon="Home" Command="{Binding ViewModel.HomeCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                <controls:NavigationItem Text="Réglages" Icon="Settings" RotateIconOnClick="True" CommandParameter="{x:Static services:ModalDestination.Settings}" Command="{Binding ViewModel.NavigateCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+            </controls:ExpandableNavBar.PrimaryItems>
+            <controls:ExpandableNavBar.ExtraGroups>
+                <controls:NavigationGroup Title="NAVIGATION">
+                    <controls:NavigationItem Text="Précédent" Icon="ArrowBack" Command="{Binding ViewModel.GoBackCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                    <controls:NavigationItem Text="Historique" Icon="History" CommandParameter="{x:Static services:ModalDestination.History}" Command="{Binding ViewModel.NavigateCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                    <controls:NavigationItem Text="Suivant" Icon="ArrowForward" Command="{Binding ViewModel.GoForwardCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                </controls:NavigationGroup>
+                <controls:NavigationGroup Title="INFORMATIONS">
+                    <controls:NavigationItem Text="Légal" Icon="Gavel" CommandParameter="{x:Static services:ModalDestination.LegalNotices}" Command="{Binding ViewModel.NavigateCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                    <controls:NavigationItem Text="CGU" Icon="Description" CommandParameter="{x:Static services:ModalDestination.TermsOfUse}" Command="{Binding ViewModel.NavigateCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                    <controls:NavigationItem Text="Privé" Icon="Lock" CommandParameter="{x:Static services:ModalDestination.PrivacyPolicy}" Command="{Binding ViewModel.NavigateCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                    <controls:NavigationItem Text="À Propos" Icon="HelpCenter" CommandParameter="{x:Static services:ModalDestination.About}" Command="{Binding ViewModel.NavigateCommand, Source={x:Reference RootPage}, x:DataType=pages:MainPage}" />
+                </controls:NavigationGroup>
+            </controls:ExpandableNavBar.ExtraGroups>
+        </controls:ExpandableNavBar>
     </Grid>
 
 </controls:PageBase>
