@@ -57,9 +57,16 @@ public partial class CustomWebView : WebView
         HttpErrorOccurred?.Invoke(this, new WebViewErrorEventArgs(title, message));
     }
 
-    public void ReloadPage()
+    public void ClearError()
     {
         HasError = false;
+        LastErrorCode = null;
+        LastErrorMessage = null;
+    }
+
+    public void ReloadPage()
+    {
+        ClearError();
         Reload();
     }
 }
